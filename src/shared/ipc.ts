@@ -49,7 +49,6 @@ export const IPC = {
   suggest: 'ui:suggest',
   suggestShow: 'ui:suggest-show',
   suggestHide: 'ui:suggest-hide',
-  suggestChoose: 'ui:suggest-choose',
   findStart: 'ui:find-start',
   findStop: 'ui:find-stop',
   zoomReset: 'ui:zoom-reset',

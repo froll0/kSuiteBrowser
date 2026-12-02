@@ -1,3 +1,4 @@
+import { hostnameOf } from '../shared/url';
 import { type WebContents, desktopCapturer, dialog, type BrowserWindow, type Session } from 'electron';
 import { isTrustedSuiteHost } from '../shared/infomaniak-apps';
 import { externalAppName, externalScheme, externalVerdict } from '../shared/external-protocols';
@@ -43,13 +44,6 @@ export function memoryOnly(): PermissionMemory {
   };
 }
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.toLowerCase();
-  } catch {
-    return '';
-  }
-}
 
 const isAskable = (p: string): p is AskablePermission => (ASKABLE_PERMISSIONS as readonly string[]).includes(p);
 
@@ -74,7 +68,7 @@ export function configurePermissions(session: Session, settings: SettingsStore, 
   };
 
   session.setPermissionRequestHandler((contents, permission, callback, details) => {
-    const host = hostOf(details.requestingUrl || contents.getURL());
+    const host = hostnameOf(details.requestingUrl || contents.getURL());
     // A site wants protected content while Widevine is off: offer to turn it on.
     if (permission === 'mediaKeySystem' && !settings.get().drmOptIn) onDrmWanted?.(contents);
     if (permission === 'openExternal') {
@@ -148,7 +142,7 @@ export function configurePermissions(session: Session, settings: SettingsStore, 
   session.setPermissionCheckHandler((_contents, permission, requestingOrigin) => {
     if (permission === 'mediaKeySystem') return settings.get().drmOptIn;
     if (!isAskable(permission)) return true;
-    return decide(hostOf(requestingOrigin), permission) === true;
+    return decide(hostnameOf(requestingOrigin), permission) === true;
   });
 
   session.setDisplayMediaRequestHandler(
@@ -161,7 +155,7 @@ export function configurePermissions(session: Session, settings: SettingsStore, 
         type: 'question' as const,
         buttons: [...choices.map((s) => s.name), tr('Annulla')],
         cancelId: choices.length,
-        message: tr('{0} vuole condividere lo schermo. Cosa vuoi condividere?', hostOf(request.securityOrigin) || tr('La pagina')),
+        message: tr('{0} vuole condividere lo schermo. Cosa vuoi condividere?', hostnameOf(request.securityOrigin) || tr('La pagina')),
       };
       const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
       const source = choices[response];

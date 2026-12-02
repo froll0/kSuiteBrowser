@@ -1,3 +1,4 @@
+import { displayHost } from '../../shared/url';
 import { h } from '../../renderer/dom';
 import { faviconUrl } from '../../shared/top-sites';
 import type { HistoryVisit } from '../../shared/types';
@@ -17,13 +18,6 @@ const PAGE = 300;
 
 let visits: HistoryVisit[] = [];
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 function dayLabel(time: number): string {
   const date = new Date(time);
@@ -36,7 +30,7 @@ function dayLabel(time: number): string {
 }
 
 function entry(v: HistoryVisit): HTMLElement {
-  const host = hostOf(v.url);
+  const host = displayHost(v.url);
   return h(
     'div',
     { class: 'entry' },

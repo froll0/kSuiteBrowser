@@ -26,7 +26,7 @@ import { shieldConfig, type ShieldConfig } from '../shared/fingerprint';
 import { webRtcPolicy } from '../shared/webrtc';
 import { generatePassword } from '../shared/password-gen';
 import { framedIconSvg, letterIconSvg, topSites } from '../shared/top-sites';
-import { chromeUserAgent, resolveOmniboxInput } from '../shared/url';
+import { chromeUserAgent, hostnameOf, resolveOmniboxInput } from '../shared/url';
 import { stepZoom, withSiteZoom, zoomFor } from '../shared/zoom';
 import { buildAppMenu, type AppMenuActions } from './app-menu';
 import { COMMANDS, COMMAND_IDS, SETTINGS_SECTIONS, displayShortcut, shortcutFor, type CommandId } from '../shared/commands';
@@ -138,6 +138,11 @@ const guards = new Map<Session, PrivacyGuard>();
 /** Random key per session for fingerprinting protection: values change at every restart. */
 const fingerprintKeys = new WeakMap<Session, Buffer>();
 const windows = new Set<BrowserWindowController>();
+
+/** The window whose tab shows these contents. */
+function windowOfContents(contents: Electron.WebContents): BrowserWindowController | null {
+  return [...windows].find((w) => w.tabs.idOf(contents) !== null) ?? null;
+}
 let lastFocused: BrowserWindowController | null = null;
 let privateCounter = 0;
 let quitting = false;
@@ -379,7 +384,7 @@ function setupSession(ses: Session, isPrivate: boolean, container?: string): voi
   guards.set(ses, guard);
   downloads.attach(ses, { isPrivate });
   configurePermissions(ses, settings, isPrivate ? memoryOnly() : persistentMemory(settings, container), () => lastFocused?.win ?? null, (contents) => offerDrm(contents), (contents, host, what, permission, options) => {
-    const owner = [...windows].find((w) => w.tabs.idOf(contents) !== null);
+    const owner = windowOfContents(contents);
     const glyph = permission === 'media' ? 'video' : permission === 'geolocation' ? 'mapPin' : permission === 'notifications' ? 'bell' : permission.startsWith('external:') ? 'external' : 'lock';
     return owner ? owner.requestPermission(contents, host, what, glyph, options) : null;
   });
@@ -462,7 +467,7 @@ const windowContext: WindowContext = {
   containerSession: (id) => containerSession(id),
   stepZoom: (w, wc, direction) => changeZoom(w, wc, direction),
   guardFor: (ses) => guards.get(ses),
-  ownerOf: (contents) => [...windows].find((w) => w.tabs.idOf(contents) !== null) ?? null,
+  ownerOf: windowOfContents,
   switchToTab: (from, tabId) => switchToTab(from, tabId),
   recordFavicon: (contents, source) => {
     const origin = originOf(contents.getURL());
@@ -669,12 +674,7 @@ function offerDrm(contents: Electron.WebContents): void {
   const w = [...windows].find((x) => x.tabs.idOf(contents) !== null);
   if (!w || w.isPrivate || drmOffered.has(w)) return;
   drmOffered.add(w);
-  let host = '';
-  try {
-    host = new URL(contents.getURL()).hostname.replace(/^www\./, '');
-  } catch {
-    /* no host */
-  }
+  const host = hostnameOf(contents.getURL()).replace(/^www\./, '');
   w.send(IPC.evDrmOffer, { host });
 }
 
@@ -823,17 +823,10 @@ function sendToInternalPages(channel: string, payload: unknown): void {
 
 // ---------- Zoom ----------
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.toLowerCase();
-  } catch {
-    return '';
-  }
-}
 
 function applyZoom(wc: Electron.WebContents): void {
   const s = settings.get();
-  const host = hostOf(wc.getURL());
+  const host = hostnameOf(wc.getURL());
   const zoom = host ? zoomFor(host, s.siteZoom, s.defaultZoom) : s.defaultZoom;
   if (Math.round(wc.getZoomFactor() * 100) !== zoom) wc.setZoomFactor(zoom / 100);
 }
@@ -843,7 +836,7 @@ function changeZoom(w: BrowserWindowController, wc: Electron.WebContents, direct
   const s = settings.get();
   const next = direction === 'reset' ? s.defaultZoom : stepZoom(Math.round(wc.getZoomFactor() * 100), direction);
   wc.setZoomFactor(next / 100);
-  const host = hostOf(wc.getURL());
+  const host = hostnameOf(wc.getURL());
   if (!w.isPrivate && host) settings.update({ siteZoom: withSiteZoom(s.siteZoom, host, next, s.defaultZoom) });
   else w.tabs.refresh();
 }
@@ -1927,6 +1920,8 @@ function registerInternalIpc(): void {
       const targets = event.sender.session === electronSession.defaultSession ? persistentSessions() : [event.sender.session];
       for (const ses of targets) await clearBrowsingData(ses, selection);
       if (selection.history) history.clearSince(0);
+      // The icon cache is a list of visited sites too.
+      if (selection.history || selection.cache) favicons.clear();
       if (selection.downloads) downloads.clear();
       if (selection.permissions) settings.update({ sitePermissions: [] });
     }),
@@ -1952,7 +1947,10 @@ function registerInternalIpc(): void {
   const HB = ['history', 'bookmarks', 'settings'];
   handleInternal(INTERNAL.historySearch, ['history'], (_e, query: string, before?: number) => history.search(String(query ?? ''), 300, before ?? Infinity));
   handleInternal(INTERNAL.historyRemove, ['history'], (_e, ids: string[]) => history.remove(Array.isArray(ids) ? ids.map(String) : []));
-  handleInternal(INTERNAL.historyClear, ['history', 'settings'], (_e, since: number) => history.clearSince(Number(since) || 0));
+  handleInternal(INTERNAL.historyClear, ['history', 'settings'], (_e, since: number) => {
+    history.clearSince(Number(since) || 0);
+    if (!Number(since)) favicons.clear();
+  });
   handleInternal(INTERNAL.bookmarksList, HB, () => bookmarks.list());
   handleInternal(INTERNAL.bookmarksAdd, ['bookmarks'], (_e, b: { title: string; url: string; folder: BookmarkFolder; path?: string[] }) => bookmarks.add(b));
   handleInternal(INTERNAL.bookmarksUpdate, ['bookmarks'], (_e, id: string, patch: { title?: string; url?: string; folder?: BookmarkFolder; path?: string[] }) => bookmarks.update(String(id), patch ?? {}));
@@ -2022,12 +2020,11 @@ function registerInternalIpc(): void {
     const pinned = s.newTabShortcuts.map((x) => ({ ...x, pinned: true }));
     const pinnedOrigins = pinned.map((x) => originOf(x.url)).filter((x): x is string => !!x);
     const visited = !isPrivate && s.saveHistory ? topSites(history.summaries(), [...s.hiddenTopSites, ...pinnedOrigins], Math.max(0, 8 - pinned.length)) : [];
-    const owner = [...windows].find((w) => w.tabs.idOf(event.sender) !== null);
+    const owner = windowOfContents(event.sender);
     return {
       isPrivate,
       topSites: s.showTopSites ? [...pinned, ...visited] : [],
       closed: s.newTabShowRecent ? (owner?.tabs.recentlyClosed() ?? []).filter((c) => /^https?:/i.test(c.url)).slice(0, 5) : [],
-      searchEngine: s.searchEngine,
       showTopSites: s.showTopSites,
       hiddenCount: s.hiddenTopSites.length,
       cloud: settings.tokenStatus().configured,
@@ -2065,11 +2062,11 @@ function registerInternalIpc(): void {
     };
   });
   handleInternal(INTERNAL.newtabOpenPanel, ['newtab'], (event, view: unknown) => {
-    const owner = [...windows].find((w) => w.tabs.idOf(event.sender) !== null);
+    const owner = windowOfContents(event.sender);
     if (owner && (view === 'mail' || view === 'calendar')) owner.send(IPC.evOpenPanel, view);
   });
   handleInternal(INTERNAL.newtabReopen, ['newtab'], (event, index: number) => {
-    const owner = [...windows].find((w) => w.tabs.idOf(event.sender) !== null);
+    const owner = windowOfContents(event.sender);
     owner?.tabs.reopenClosedAt(Number(index));
   });
   handleInternal(INTERNAL.newtabRestore, ['newtab', 'settings'], () => settings.update({ hiddenTopSites: [] }));
@@ -2129,7 +2126,6 @@ function registerInternalIpc(): void {
 function registerSearchIpc(): void {
   const H = ['search'];
   const q = (value: unknown) => String(value ?? '').trim().slice(0, 300);
-  const ownerOf = (sender: Electron.WebContents) => [...windows].find((w) => w.tabs.idOf(sender) !== null) ?? null;
 
   handleInternal(INTERNAL.searchMeta, H, (event) => {
     const s = settings.get();
@@ -2167,11 +2163,11 @@ function registerSearchIpc(): void {
   handleInternal(INTERNAL.searchOpenDrive, H, (_e, file: DriveFile) => wrap(() => services.driveWebUrl(file)));
   handleInternal(INTERNAL.searchOpenApp, H, (event, appId: string) => {
     const appDef = INFOMANIAK_APPS.find((a) => a.id === appId);
-    const w = ownerOf(event.sender);
+    const w = windowOfContents(event.sender);
     if (appDef && w) w.tabs.openApp(appDef.id, appDef.url);
   });
   handleInternal(INTERNAL.searchCompose, H, (event, to: string) => {
-    ownerOf(event.sender)?.send(IPC.evComposeMail, { to: String(to ?? ''), subject: '', body: '' });
+    windowOfContents(event.sender)?.send(IPC.evComposeMail, { to: String(to ?? ''), subject: '', body: '' });
   });
   handleInternal(INTERNAL.searchSetDefault, H, () => settings.update({ searchEngine: 'velo' }));
   handleInternal(INTERNAL.searchAi, H, (event, query: string) => ai.start(searchAnswerMessages(q(query)), event.sender, INTERNAL.evAi));

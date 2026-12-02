@@ -95,7 +95,6 @@ export interface TopSite {
 
 export interface NewTabData {
   topSites: TopSite[];
-  searchEngine: SearchEngineId;
   showTopSites: boolean;
   hiddenCount: number;
   /** Shown in a private window: nothing is suggested from history. */

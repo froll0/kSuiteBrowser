@@ -1,3 +1,4 @@
+import { displayHost } from '../../shared/url';
 import { h } from '../../renderer/dom';
 import { exportBookmarksHtml, parseBookmarksHtml } from '../../shared/bookmark-html';
 import { faviconUrl } from '../../shared/top-sites';
@@ -30,13 +31,6 @@ const NEW_FOLDER = '__new__';
 
 let renaming: string | null = null;
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 function say(text: string): void {
   status.textContent = text;
@@ -106,7 +100,7 @@ function row(b: Bookmark, index: number, count: number, depth: number, filtered:
   if (editing === b.id) {
     return editor({ title: b.title, url: b.url, folder: b.folder, path: pathOf(b) }, (v) => internal.bookmarks.update(b.id, v));
   }
-  const host = hostOf(b.url);
+  const host = displayHost(b.url);
   const entry = h(
     'div',
     { class: 'entry' },

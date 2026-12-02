@@ -22,7 +22,6 @@ export class NotificationCenter {
   private readonly reminders = new EventReminder();
   private events: CalendarEvent[] = [];
   private readonly shown = new Set<Notification>();
-  private timers: NodeJS.Timeout[] = [];
 
   constructor(
     private readonly settings: SettingsStore,
@@ -31,18 +30,12 @@ export class NotificationCenter {
   ) {}
 
   start(): void {
-    this.timers.push(
-      setTimeout(() => void this.checkMail(), 5_000),
-      setInterval(() => void this.checkMail(), MAIL_EVERY_MS),
-      setTimeout(() => void this.refreshEvents(), 8_000),
-      setInterval(() => void this.refreshEvents(), EVENTS_EVERY_MS),
-      setInterval(() => this.remind(), REMINDER_TICK_MS),
-    );
-  }
-
-  stop(): void {
-    for (const t of this.timers) clearTimeout(t);
-    this.timers = [];
+    // For the whole life of the app.
+    setTimeout(() => void this.checkMail(), 5_000);
+    setInterval(() => void this.checkMail(), MAIL_EVERY_MS);
+    setTimeout(() => void this.refreshEvents(), 8_000);
+    setInterval(() => void this.refreshEvents(), EVENTS_EVERY_MS);
+    setInterval(() => this.remind(), REMINDER_TICK_MS);
   }
 
   /** Call when the account changes: start again without announcing the existing mail. */

@@ -20,9 +20,6 @@ body { min-height: 100vh; display: grid; place-items: center; background: radial
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid transparent; outline: 2px solid transparent; }
 .swatch[aria-checked="true"] { outline-color: var(--text); outline-offset: 2px; }
-.imports { display: grid; gap: 10px; }
-.import-row { display: flex; align-items: center; gap: 12px; }
-.import-row .name { font-weight: 600; flex: 1; }
 .nav-buttons { display: flex; align-items: center; gap: 10px; margin-top: 26px; }
 .nav-buttons .spacer { flex: 1; }
 .nav-buttons button[hidden] { display: none; }

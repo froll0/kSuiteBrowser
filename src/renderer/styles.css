@@ -129,14 +129,14 @@ svg.i { flex: none; display: block; }
 [hidden] { display: none !important; }
 
 /* Generic buttons (panel, bars). :where() keeps specificity low so .primary always wins. */
-:where(.btn, #panel button:not(.icon-btn, .plain, .link, .card, .file-main, .seg), #infobar button, .bar-btn) {
+:where(.btn, #panel button:not(.icon-btn, .plain, .link, .card, .file-main, .seg), #infobar button) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; padding: 0 12px;
   border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--surface); color: var(--text); font-weight: 500;
   transition: background .12s, border-color .12s;
 }
-:where(.btn, #panel button:not(.icon-btn, .plain, .link, .card, .file-main, .seg), #infobar button, .bar-btn):hover:not(:disabled) { background: var(--surface-2); }
+:where(.btn, #panel button:not(.icon-btn, .plain, .link, .card, .file-main, .seg), #infobar button):hover:not(:disabled) { background: var(--surface-2); }
 button.primary { background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); color: var(--on-accent); }
 button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 button:disabled { opacity: .45; }
@@ -620,13 +620,10 @@ progress { width: 100%; height: 6px; accent-color: var(--accent); }
 .file-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .files li .icon-btn { opacity: 0; }
 .files li:hover .icon-btn, .files li .icon-btn:focus-visible { opacity: 1; }
-.drive-uploaded { color: var(--success); }
-.drive-error { color: var(--danger); }
 .dl-item { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-md); }
 .dl-item .dl-icon { color: var(--muted); margin-top: 1px; }
 .dl-item.done .dl-icon { color: var(--success); }
 .steps { margin: 0; padding-left: 18px; }
-.settings-link { flex: none; }
 
 /* ---------- AI assistant ---------- */
 

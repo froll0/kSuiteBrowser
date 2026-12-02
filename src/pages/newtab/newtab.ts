@@ -1,3 +1,4 @@
+import { displayHost } from '../../shared/url';
 import { h } from '../../renderer/dom';
 import { INTERNAL } from '../../shared/ipc';
 import { INFOMANIAK_APPS } from '../../shared/infomaniak-apps';
@@ -117,7 +118,7 @@ async function render(): Promise<void> {
   document.getElementById('recent-list')!.replaceChildren(
     ...data.closed.map((tab) => {
       const button = h('button', { type: 'button', title: tab.url, onclick: async () => call(INTERNAL.newtabReopen, tab.index) });
-      button.append(h('img', { class: 'favicon', src: faviconUrl(tab.url), alt: '' }), h('span', { class: 'title' }, tab.title), h('span', { class: 'host' }, hostOf(tab.url)));
+      button.append(h('img', { class: 'favicon', src: faviconUrl(tab.url), alt: '' }), h('span', { class: 'title' }, tab.title), h('span', { class: 'host' }, displayHost(tab.url)));
       return h('li', {}, button);
     }),
   );
@@ -133,17 +134,10 @@ document.getElementById('restore-btn')!.addEventListener('click', async () => {
   void render();
 });
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 /** The favicon, or the first letter of the site while it loads or when there is none. */
 function siteIcon(url: string): HTMLElement {
-  const host = hostOf(url);
+  const host = displayHost(url);
   const letter = h('span', { class: 'letter' }, (host[0] ?? '?').toUpperCase());
   // Through CSSOM: the page's CSP doesn't allow style attributes.
   letter.style.background = letterColor(host);

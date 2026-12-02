@@ -47,12 +47,7 @@ export interface AppearanceSettings {
   cornerRadius: number;
   uiFont: UiFont;
   uiFontSize: number;
-  tabsLayout: TabsLayout;
-  railPosition: RailPosition;
   canvasStyle: CanvasStyle;
-  appIconStyle: AppIconStyle;
-  sideTabsWidth: number;
-  sideTabsCollapsed: boolean;
 }
 
 export const ACCENT_PRESETS: Array<{ name: string; color: string }> = [

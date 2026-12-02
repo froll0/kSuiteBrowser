@@ -82,3 +82,9 @@ export function hydrateIcons(root: ParentNode = document): void {
     el.prepend(icon(name, Number(el.dataset.size) || 18));
   }
 }
+
+/** Puts an icon before an element's label. */
+export function withIcon<T extends HTMLElement>(el: T, name: IconName, size = 16): T {
+  el.prepend(icon(name, size));
+  return el;
+}

@@ -53,10 +53,6 @@ export function foldersFirst(files: DriveFile[]): DriveFile[] {
   return [...files].sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir'));
 }
 
-export async function getFile(client: InfomaniakClient, driveId: number, fileId: number): Promise<DriveFile> {
-  return mapFile(await client.get<RawFile>(`${API_BASE}/3/drive/${driveId}/files/${fileId}`));
-}
-
 export async function searchFiles(client: InfomaniakClient, driveId: number, query: string): Promise<DriveFile[]> {
   const params = new URLSearchParams({ query, limit: '50' });
   const files = await client.get<RawFile[]>(`${API_BASE}/3/drive/${driveId}/files/search?${params}`);

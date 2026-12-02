@@ -129,10 +129,6 @@ export class TabManager {
     window.on('leave-full-screen', () => this.exitPageFullscreen());
   }
 
-  get session(): Session {
-    return this.options.session;
-  }
-
   create(url: string, options: CreateOptions = {}): number {
     const tab: Tab = {
       id: nextTabId++,

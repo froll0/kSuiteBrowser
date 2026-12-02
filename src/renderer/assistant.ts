@@ -2,7 +2,7 @@ import { PAGE_ACTIONS, TEXT_ACTIONS, textActionMessages, type PageAction, type T
 import type { AiEvent, AiMessage, TabState } from '../shared/types';
 import { ks } from './bridge';
 import { h } from './dom';
-import { icon, type IconName } from './icons';
+import { icon, type IconName, withIcon } from './icons';
 import { renderMarkdown } from './markdown-dom';
 import { tr } from '../shared/i18n';
 
@@ -205,7 +205,3 @@ export class Assistant {
   }
 }
 
-function withIcon<T extends HTMLElement>(el: T, name: IconName, size = 16): T {
-  el.prepend(icon(name, size));
-  return el;
-}

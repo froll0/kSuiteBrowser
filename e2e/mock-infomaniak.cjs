@@ -4,6 +4,12 @@
 const http = require('node:http');
 
 const DAY = 86_400_000;
+/** The next full hour from now, plus `hours`: still ahead whatever time the tests run. */
+const soon = (hours) => {
+  const d = new Date();
+  d.setMinutes(0, 0, 0);
+  return new Date(d.getTime() + (hours + 1) * 3_600_000).toISOString();
+};
 const at = (days, hours, minutes = 0) => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -25,7 +31,7 @@ function sample() {
     events: {
       1: [{ id: 'e1', title: 'Dentista', start: at(1, 10), end: at(1, 11), location: 'Via Roma 12' }],
       2: [
-        { id: 'e2', title: 'Riunione di progetto', start: at(0, 15), end: at(0, 16), location: 'kMeet' },
+        { id: 'e2', title: 'Riunione di progetto', start: soon(0), end: soon(1), location: 'kMeet' },
         { id: 'e3', title: 'Consegna del preventivo', start: at(3, 0), end: at(4, 0), fullday: true },
       ],
     },

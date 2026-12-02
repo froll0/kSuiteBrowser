@@ -164,10 +164,6 @@ export class Vault {
       .sort((a, b) => (b.lastUsedAt ?? b.updatedAt) - (a.lastUsedAt ?? a.updatedAt));
   }
 
-  get(id: string): SavedLogin | undefined {
-    return this.data().logins.find((l) => l.id === id);
-  }
-
   /** Adds a login, or updates the password of the same origin + username. */
   save(origin: string, username: string, password: string, now = Date.now()): SavedLogin {
     const data = this.data();

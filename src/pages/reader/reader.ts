@@ -1,3 +1,4 @@
+import { hostnameOf } from '../../shared/url';
 import { hydrateIcons } from '../../renderer/icons';
 import type { ReaderArticle, Settings } from '../../shared/types';
 import { internal } from '../shared/bridge';
@@ -57,12 +58,7 @@ function formatDate(value: string | null): string | null {
 
 function render(article: ReaderArticle): void {
   document.title = article.title;
-  let host = '';
-  try {
-    host = new URL(article.url).hostname.replace(/^www\./, '');
-  } catch {
-    /* no host */
-  }
+  const host = hostnameOf(article.url).replace(/^www\./, '');
   $('site').textContent = article.siteName || host;
   $('title').textContent = article.title;
   const content = $('content');

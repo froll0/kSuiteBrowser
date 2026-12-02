@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
 
 export interface Sealed {
   iv: string;
@@ -48,6 +48,3 @@ export function newKdfParams(): KdfParams {
   return { salt: randomBytes(16).toString('base64'), ...DEFAULT_KDF };
 }
 
-export function sameBytes(a: Buffer, b: Buffer): boolean {
-  return a.length === b.length && timingSafeEqual(a, b);
-}

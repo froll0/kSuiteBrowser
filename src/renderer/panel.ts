@@ -3,7 +3,7 @@ import type { ApiResult, DownloadItemState, DriveFile, OutgoingMail, TabState } 
 import { Assistant, type AiAsk } from './assistant';
 import { ks } from './bridge';
 import { formatBytes, formatDateTime, h } from './dom';
-import { fileIcon, icon, type IconName } from './icons';
+import { fileIcon, icon, type IconName, withIcon } from './icons';
 import { localeTag, tr } from '../shared/i18n';
 
 export type PanelView = 'home' | 'assistant' | 'drive' | 'mail' | 'calendar' | 'downloads';
@@ -475,10 +475,6 @@ function sectionHead(title: string, action: HTMLElement | null): HTMLElement {
   return h('div', { class: 'section-head' }, h('h3', {}, title), action);
 }
 
-function withIcon<T extends HTMLElement>(el: T, name: IconName, size = 16): T {
-  el.prepend(icon(name, size));
-  return el;
-}
 
 /** A failure in plain words, with the technical message folded away (to report or search). */
 function errorBox(message: string, detail?: string, retry?: () => void): HTMLElement {

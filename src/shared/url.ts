@@ -64,6 +64,24 @@ export function searchUrl(query: string, engine: SearchEngineId): string {
   return template.replace('%s', encodeURIComponent(query));
 }
 
+/** Lower-case host name of an address; empty when it isn't one. */
+export function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** Host as shown to people ("example.com" for www.example.com); the text itself when it isn't an address. */
+export function displayHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
 /** Address as people read it: decoded, without "https://" and a trailing slash. */
 export function readableUrl(url: string): string {
   let text = url;

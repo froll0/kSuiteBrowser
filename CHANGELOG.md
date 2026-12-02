@@ -4,6 +4,14 @@ Le note di ogni versione. La sezione di una versione diventa il testo della sua 
 
 ## Prossima versione
 
+### Correzioni
+- Cancellando la cronologia (o la cache) si cancellano anche le icone dei siti salvate: erano un elenco dei siti
+  visitati rimasto sul disco.
+
+### Manutenzione
+- Revisione del codice: rimossi funzioni, stili e dipendenze non più usati (`fflate`, rimasta dalle estensioni, e il
+  pacchetto del font Inter, già incluso nel progetto) e unificate le funzioni ripetute in più file.
+
 ## 0.8.3
 
 ### Rifinitura

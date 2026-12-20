@@ -54,11 +54,7 @@ jobs:
         run: ../velo/gecko/build/prepare.sh ../velo
       - name: Build (Linux, macOS)
         if: runner.os != 'Windows'
-        working-directory: src
-        run: |
-          ./mach --no-interactive bootstrap --application-choice browser
-          ./mach build
-          ./mach package
+        run: velo/gecko/build/mach-build.sh src
       - name: Install MozillaBuild (Windows)
         if: runner.os == 'Windows'
         run: |
@@ -68,12 +64,11 @@ jobs:
           ls /c/mozilla-build
       - name: Build (Windows)
         if: runner.os == 'Windows'
-        shell: cmd
-        env:
-          USE_MINTTY: "0"
-        run: >-
-          C:\mozilla-build\start-shell.bat -c
-          "cd \"$(cygpath -u '%GITHUB_WORKSPACE%')/src\" && ./mach --no-interactive bootstrap --application-choice browser && ./mach build && ./mach package"
+        run: |
+          # MozillaBuild's shell runs a script given by its path: a two-line one that calls mach-build.sh.
+          printf '#!/bin/bash\nexec "%s" "%s"\n' "$(cygpath -u "$GITHUB_WORKSPACE/velo/gecko/build/mach-build.sh")" "$(cygpath -u "$GITHUB_WORKSPACE/src")" > /c/velo-build.sh
+          cat /c/velo-build.sh
+          USE_MINTTY=0 cmd //c 'C:\mozilla-build\start-shell.bat /c/velo-build.sh'
       - name: Collect the package
         run: |
           mkdir out

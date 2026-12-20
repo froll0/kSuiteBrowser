@@ -12,6 +12,12 @@ if RUSTC_PROXY=$(command -v rustc) && [ -x "$(dirname "$RUSTC_PROXY")/rustup" ];
     echo "rust: $RUSTC"
   fi
 fi
+# Windows runners have Visual Studio 2026, whose C++ library (MSVC 14.52) asks for Clang 22; Firefox ESR's clang
+# is older. The Rust crates that compile C++ find that Visual Studio by themselves: clang-cl reads extra options
+# from _CL_, and this macro turns off only the library's version check.
+case "$(uname -s)" in
+  MINGW*|MSYS*) export _CL_="-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" ;;
+esac
 ./mach --no-interactive bootstrap --application-choice browser
 ./mach build
 ./mach package

@@ -1,0 +1,13 @@
+# Velo's Firefox build (fase 1: Linux x64). Used by gecko/build/build.sh.
+ac_add_options --enable-application=browser
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --with-branding=browser/branding/velo
+ac_add_options --with-app-name=velo
+ac_add_options --with-app-basename=Velo
+# Mozilla's crash reports and updates are not ours: Velo will have its own.
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-velo

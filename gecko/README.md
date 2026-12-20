@@ -43,7 +43,13 @@ contenuto di `prototype/` nella cartella di Firefox ESR (su macOS in `Firefox.ap
 - Su macOS l'app modificata non è più firmata: la prima volta serve `xattr -cr "Velo prototipo.app"`.
 - È un prototipo: nel fork lo stesso codice diventa parte dell'interfaccia, non uno script caricato all'avvio.
 
-## 3. Build con il marchio Velo
+## 3. Build con il marchio Velo: `build/`
 
-Da fare: compilare il sorgente di Firefox ESR con nome, icone e identità di Velo nella CI, e ripetere la
-prova del DRM sull'eseguibile prodotto.
+Il sorgente di Firefox ESR compilato come Velo: `apply-branding.sh` parte dal marchio «unofficial» di
+Mozilla e mette nome e icone di Velo; `mozconfig` dà al programma il nome `velo` e toglie la segnalazione
+dei crash e gli aggiornamenti di Mozilla (Velo avrà i suoi). `prototype/distribution/distribution.ini`
+presenta Velo al server dei componenti come distribuzione «velo».
+
+Workflow «Gecko build» (a mano, dura ore): compila per Linux x64, aggiunge il prototipo dell'interfaccia,
+carica il pacchetto come artefatto e ripete la prova del DRM sull'eseguibile prodotto. Windows e macOS
+arrivano nella fase 2, insieme alla firma del codice.

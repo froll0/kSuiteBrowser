@@ -1,0 +1,72 @@
+# Builds Velo from the Firefox ESR source with Velo's name and icons (gecko/build), then repeats the DRM
+# check on the result. Phase 1: Linux x64 only. Run by hand from the Actions tab; it takes hours.
+name: Gecko build
+
+on:
+  workflow_dispatch:
+    inputs:
+      firefox:
+        description: Firefox ESR source version
+        default: 153.9.0esr
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Velo on Gecko (Linux x64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      FF: ${{ inputs.firefox }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: velo
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Firefox source
+        run: |
+          curl -sfL "https://archive.mozilla.org/pub/firefox/releases/$FF/source/firefox-$FF.source.tar.xz" | tar xJ
+          mv firefox-*/ src
+      - name: Velo branding
+        working-directory: src
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          ../velo/gecko/build/apply-branding.sh ../velo
+          cp ../velo/gecko/build/mozconfig mozconfig
+      - name: Toolchains
+        working-directory: src
+        run: ./mach --no-interactive bootstrap --application-choice browser
+      - name: Build
+        working-directory: src
+        run: ./mach build
+      - name: Package
+        working-directory: src
+        run: |
+          ./mach package
+          ls -la obj-velo/dist/velo-*.tar.*
+      - name: Add Velo's defaults and the interface prototype
+        run: |
+          mkdir pkg
+          tar xf src/obj-velo/dist/velo-*.tar.* -C pkg
+          cp -R velo/gecko/prototype/. pkg/velo/
+          tar cJf velo-gecko-linux-x64.tar.xz -C pkg velo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: velo-gecko-linux-x64
+          path: velo-gecko-linux-x64.tar.xz
+      - name: DRM check on the Velo build
+        working-directory: velo/gecko/drm-check
+        run: |
+          sudo apt-get install -y -qq xvfb >/dev/null
+          npm ci
+          xvfb-run -a node run.mjs "$GITHUB_WORKSPACE/pkg/velo/velo" drm-velo.png | tee drm-velo.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: drm-velo-linux
+          path: velo/gecko/drm-check/drm-velo.*
+          if-no-files-found: ignore

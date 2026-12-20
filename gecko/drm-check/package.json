@@ -1,0 +1,8 @@
+{
+  "name": "velo-drm-check",
+  "private": true,
+  "type": "module",
+  "description": "Phase 1 of the move to Gecko: Widevine playback in a Firefox-based browser",
+  "scripts": { "check": "node run.mjs" },
+  "dependencies": { "puppeteer-core": "^24.0.0", "shaka-player": "^4.12.0" }
+}

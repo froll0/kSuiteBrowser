@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Velo · prova DRM</title>
+<style>body{font:15px system-ui;margin:24px}video{width:640px;background:#000}</style>
+<h1>Prova DRM (Widevine)</h1>
+<p id="state">In corso…</p>
+<video id="v" muted playsinline></video>
+<script src="shaka-player.compiled.js"></script>
+<script>
+// Plays a public Widevine-protected stream (the Shaka Player demo asset) and reports what happened
+// in window.result, for run.mjs to read.
+const say = (text) => { document.getElementById('state').textContent = text; };
+window.result = null;
+const finish = (ok, step, detail) => { window.result = { ok, step, detail: String(detail ?? '') }; say((ok ? 'OK: ' : 'NO: ') + step + ' ' + (detail ?? '')); };
+
+async function run() {
+  // 1. The browser offers Widevine at all (in Firefox this also starts downloading the component).
+  let access;
+  for (let i = 0; i < 90 && !access; i++) {
+    try {
+      access = await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{
+        initDataTypes: ['cenc'],
+        videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }],
+        audioCapabilities: [{ contentType: 'audio/mp4; codecs="mp4a.40.2"' }],
+      }]);
+    } catch (e) {
+      if (i === 89) return finish(false, 'key-system', e.message);
+      say('Attendo il componente Widevine… ' + (i + 1) + ' s');
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  // 2. A real protected stream decrypts and plays.
+  shaka.polyfill.installAll();
+  const video = document.getElementById('v');
+  const player = new shaka.Player();
+  await player.attach(video);
+  player.configure({ drm: { servers: { 'com.widevine.alpha': 'https://cwip-shaka-proxy.appspot.com/no_auth' } } });
+  player.addEventListener('error', (e) => finish(false, 'player', e.detail && (e.detail.code + ' ' + JSON.stringify(e.detail.data || []).slice(0, 300))));
+  try {
+    await player.load('https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/dash.mpd');
+    await video.play();
+  } catch (e) {
+    return finish(false, 'load', e.code ? e.code + ' ' + JSON.stringify(e.data || []).slice(0, 300) : e);
+  }
+  const started = performance.now();
+  const tick = () => {
+    if (window.result) return;
+    if (video.currentTime > 3) return finish(true, 'playing', 'secondi riprodotti: ' + video.currentTime.toFixed(1));
+    if (performance.now() - started > 60000) return finish(false, 'stalled', 'fermo a ' + video.currentTime.toFixed(1) + ' s');
+    setTimeout(tick, 500);
+  };
+  tick();
+}
+run().catch((e) => finish(false, 'error', e && e.message));
+</script>

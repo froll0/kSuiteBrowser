@@ -48,9 +48,9 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           curl -sfLo ff.exe "$BASE/win64/en-US/Firefox%20Setup%20$FF.exe"
-          ./ff.exe //S "//InstallDirectoryPath=$(cygpath -w "$PWD/ff")"
-          for i in $(seq 1 60); do [ -f ff/firefox.exe ] && break; sleep 2; done
-          echo "FIREFOX=$(cygpath -w "$PWD/ff/firefox.exe")" >> "$GITHUB_ENV"
+          # The installer is a 7-Zip archive: the program is in its core folder.
+          7z x -y -off ff.exe >/dev/null
+          echo "FIREFOX=$(cygpath -w "$PWD/ff/core/firefox.exe")" >> "$GITHUB_ENV"
       - run: npm ci
         working-directory: gecko/drm-check
       - name: Play Widevine-protected video

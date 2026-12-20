@@ -12,12 +12,25 @@ if RUSTC_PROXY=$(command -v rustc) && [ -x "$(dirname "$RUSTC_PROXY")/rustup" ];
     echo "rust: $RUSTC"
   fi
 fi
-# Windows runners have Visual Studio 2026, whose C++ library (MSVC 14.52) asks for Clang 22; Firefox ESR's clang
-# is older. The Rust crates that compile C++ find that Visual Studio by themselves: clang-cl reads extra options
-# from _CL_, and this macro turns off only the library's version check.
+# Windows runners have Visual Studio 2026, whose newest C++ library (MSVC 14.52) asks for Clang 22; Firefox
+# ESR's clang is older. Firefox itself uses the MSVC 14.50 it packs from the same Visual Studio, but the Rust
+# crates that compile C++ (cc) look Visual Studio up by themselves and take its default version: make that 14.50.
 case "$(uname -s)" in
-  MINGW*|MSYS*) export _CL_="-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" ;;
+  MINGW*|MSYS*)
+    for vc in /c/Program\ Files/Microsoft\ Visual\ Studio/*/*/VC; do
+      ver=$(ls "$vc/Tools/MSVC" 2>/dev/null | grep '^14\.50\.' | sort -V | tail -1 || true)
+      if [ -n "$ver" ]; then
+        echo "$ver" > "$vc/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt"
+        echo "MSVC default in $vc: $ver"
+      fi
+    done ;;
 esac
 ./mach --no-interactive bootstrap --application-choice browser
-./mach build
+# Fewer parallel jobs and a lower priority where asked (VELO_JOBS): on the 4-core Linux runners a full-speed
+# build starves the runner's own agent, which then loses contact with GitHub.
+if [ -n "${VELO_JOBS:-}" ]; then
+  nice -n 10 ./mach build -j"$VELO_JOBS"
+else
+  ./mach build
+fi
 ./mach package

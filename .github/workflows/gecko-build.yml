@@ -47,7 +47,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
+          # More swap: linking Firefox needs more memory than the runner has.
+          sudo fallocate -l 10G /mnt/velo-swap && sudo chmod 600 /mnt/velo-swap && sudo mkswap /mnt/velo-swap && sudo swapon /mnt/velo-swap
+          df -h / && free -g
       - name: Firefox source
         run: |
           curl -sfLo src.tar.xz "https://archive.mozilla.org/pub/firefox/releases/$FF/source/firefox-$FF.source.tar.xz"
@@ -59,6 +61,8 @@ jobs:
         run: ../velo/gecko/build/prepare.sh ../velo
       - name: Build (Linux, macOS)
         if: runner.os != 'Windows'
+        env:
+          VELO_JOBS: ${{ runner.os == 'Linux' && '3' || '' }}
         run: velo/gecko/build/mach-build.sh src
       - name: Install MozillaBuild (Windows)
         if: runner.os == 'Windows'

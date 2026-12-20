@@ -10,6 +10,9 @@ on:
       firefox:
         description: Firefox ESR source version
         default: 153.9.0esr
+      systems:
+        description: Systems to build (JSON list)
+        default: '["linux-x64", "windows-x64", "macos-arm64"]'
 
 permissions:
   contents: read
@@ -20,11 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: linux-x64, os: ubuntu-latest }
-          - { name: windows-x64, os: windows-latest }
-          - { name: macos-arm64, os: macos-latest }
-    runs-on: ${{ matrix.os }}
+        name: ${{ fromJSON(inputs.systems) }}
+    runs-on: ${{ startsWith(matrix.name, 'linux') && 'ubuntu-latest' || startsWith(matrix.name, 'windows') && 'windows-latest' || 'macos-latest' }}
     timeout-minutes: 355
     defaults:
       run:
@@ -95,11 +95,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: linux-x64, os: ubuntu-latest }
-          - { name: windows-x64, os: windows-latest }
-          - { name: macos-arm64, os: macos-latest }
-    runs-on: ${{ matrix.os }}
+        name: ${{ fromJSON(inputs.systems) }}
+    runs-on: ${{ startsWith(matrix.name, 'linux') && 'ubuntu-latest' || startsWith(matrix.name, 'windows') && 'windows-latest' || 'macos-latest' }}
     timeout-minutes: 30
     defaults:
       run:

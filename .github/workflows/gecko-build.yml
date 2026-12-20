@@ -38,6 +38,11 @@ jobs:
         with:
           path: velo
       - uses: mozilla-actions/sccache-action@v0.0.9
+      # Firefox's build tools need packages without wheels for the newest Python (3.15 on macOS runners).
+      - uses: actions/setup-python@v7
+        if: runner.os != 'Windows'
+        with:
+          python-version: "3.12"
       - name: Free disk space (Linux)
         if: runner.os == 'Linux'
         run: |

@@ -12,20 +12,18 @@ if RUSTC_PROXY=$(command -v rustc) && [ -x "$(dirname "$RUSTC_PROXY")/rustup" ];
     echo "rust: $RUSTC"
   fi
 fi
-# Windows runners have Visual Studio 2026, whose newest C++ library (MSVC 14.52) asks for Clang 22; Firefox
-# ESR's clang is older. Firefox itself uses the MSVC 14.50 it packs from the same Visual Studio, but the Rust
-# crates that compile C++ (cc) look Visual Studio up by themselves and take its default version: make that 14.50.
+./mach --no-interactive bootstrap --application-choice browser
+# Windows runners have Visual Studio 2026, whose C++ library (MSVC 14.52) asks for Clang 22; Firefox ESR's
+# clang is older. Firefox downloads its own Visual Studio tools at bootstrap and sets INCLUDE and LIB to
+# them, but the Rust crates that compile C++ (cc) look the system's Visual Studio up by themselves and add
+# its headers. In CI only, hide it once the bootstrap is done: cc then keeps Firefox's environment.
 case "$(uname -s)" in
   MINGW*|MSYS*)
-    for vc in /c/Program\ Files/Microsoft\ Visual\ Studio/*/*/VC; do
-      ver=$(ls "$vc/Tools/MSVC" 2>/dev/null | grep '^14\.50\.' | sort -V | tail -1 || true)
-      if [ -n "$ver" ]; then
-        echo "$ver" > "$vc/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt"
-        echo "MSVC default in $vc: $ver"
-      fi
-    done ;;
+    if [ "${GITHUB_ACTIONS:-}" = true ] && [ -d "/c/Program Files/Microsoft Visual Studio" ]; then
+      mv "/c/Program Files/Microsoft Visual Studio" "/c/Program Files/Microsoft Visual Studio (hidden for Velo)"
+      echo "System Visual Studio hidden for the build"
+    fi ;;
 esac
-./mach --no-interactive bootstrap --application-choice browser
 # Fewer parallel jobs and a lower priority where asked (VELO_JOBS): on the 4-core Linux runners a full-speed
 # build starves the runner's own agent, which then loses contact with GitHub.
 if [ -n "${VELO_JOBS:-}" ]; then

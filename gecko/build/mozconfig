@@ -1,5 +1,7 @@
 # Velo's Firefox build. Copied into the source tree by gecko/build/prepare.sh.
 ac_add_options --enable-application=browser
+# Mozilla's own compilers and tools (clang, lld, rust...) rather than the system's, on every system.
+ac_add_options --enable-bootstrap
 ac_add_options --enable-release
 ac_add_options --enable-optimize
 ac_add_options --disable-debug

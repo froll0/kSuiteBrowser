@@ -70,9 +70,9 @@ jobs:
         run: |
           mkdir -p out
           case "$RUNNER_OS" in
-            Linux) cp -R gecko/prototype/. firefox/ && mv firefox velo-prototipo && tar cJf out/Velo-prototipo-linux-x64.tar.xz velo-prototipo ;;
-            Windows) cp -R gecko/prototype/. ff/core/ && mv ff/core velo-prototipo && 7z a -bd out/Velo-prototipo-windows-x64.zip velo-prototipo >/dev/null ;;
-            macOS) cp -R gecko/prototype/. Firefox.app/Contents/Resources/ && mv Firefox.app "Velo prototipo.app" && ditto -c -k --keepParent "Velo prototipo.app" out/Velo-prototipo-macos.zip ;;
+            Linux) gecko/prototype/install.sh firefox && mv firefox velo-prototipo && tar cJf out/Velo-prototipo-linux-x64.tar.xz velo-prototipo ;;
+            Windows) gecko/prototype/install.sh ff/core && mv ff/core velo-prototipo && 7z a -bd out/Velo-prototipo-windows-x64.zip velo-prototipo >/dev/null ;;
+            macOS) gecko/prototype/install.sh Firefox.app/Contents/Resources && mv Firefox.app "Velo prototipo.app" && ditto -c -k --keepParent "Velo prototipo.app" out/Velo-prototipo-macos.zip ;;
           esac
       - uses: actions/upload-artifact@v7
         with:

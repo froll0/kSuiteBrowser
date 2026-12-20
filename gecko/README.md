@@ -1,55 +1,61 @@
-# Velo su Gecko: fase 1
+# Velo su Gecko
 
-Prova di fattibilità del passaggio da Electron (Chromium) a un fork di Firefox. Il piano completo è nel
-documento «Velo su Firefox: piano di migrazione». Questa cartella contiene le tre prove della fase 1.
+Velo costruito sul sorgente di Firefox ESR invece che su Electron. Il piano completo è nel documento
+«Velo su Firefox: piano di migrazione». Fase attuale: **2, base del fork**.
 
-## 1. DRM (Widevine): `drm-check/`
+## Com'è fatto il fork
 
-Domanda: un browser basato su Firefox che non è Firefox riceve Widevine e riproduce video protetto
-(Netflix, Disney+, Spotify web)?
+Non teniamo una copia del sorgente di Firefox: a ogni build si scarica il sorgente ufficiale della ESR e
+`build/prepare.sh` lo trasforma in Velo.
 
-`run.mjs` avvia Firefox con un profilo nuovo che si presenta al server dei componenti di Mozilla come
-distribuzione «velo» (l'indirizzo che userà il fork), apre `page.html` e riproduce un video di prova
-cifrato con Widevine (quello pubblico del lettore Shaka).
+| Cartella | Cosa contiene |
+| --- | --- |
+| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: l'interfaccia a schermo pieno, `browser/base/content/velo/velo-shell.{js,css}` |
+| `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica l'interfaccia in `browser.xhtml` e la impacchetta |
+| `branding/` | Icone di Velo per Linux, Windows e macOS |
+| `build/` | `prepare.sh` (marchio, file, patch, preferenze), `apply-branding.sh`, `velo-prefs.js` (impostazioni predefinite di Velo), `mozconfig` |
+| `e2e/` | Test end-to-end sull'eseguibile, tramite Marionette (l'automazione di Firefox) |
+| `drm-check/` | Prova di riproduzione di un video protetto con Widevine |
+| `prototype/` | La stessa interfaccia caricata in un Firefox ufficiale, per provarla senza compilare |
+
+Regola: il comportamento di Velo sta in `src/`; le patch si limitano a collegarlo a Firefox.
+
+## Build
+
+Workflow **«Gecko build»** (a mano dalla scheda Actions; dura ore): compila per Linux x64, Windows x64 e
+macOS arm64, poi su ciascun sistema esegue i test end-to-end e la prova del DRM sull'eseguibile prodotto.
+I pacchetti sono negli artefatti `velo-<sistema>`: archivio per Linux, zip per Windows, dmg per macOS.
+
+In locale (Linux, servono parecchie ore e circa 40 GB):
 
 ```sh
-cd gecko/drm-check && npm ci
-node run.mjs /percorso/di/firefox [schermata.png]
+curl -LO https://archive.mozilla.org/pub/firefox/releases/153.9.0esr/source/firefox-153.9.0esr.source.tar.xz
+tar xJf firefox-153.9.0esr.source.tar.xz && cd firefox-153.9.0
+/percorso/di/velo/gecko/build/prepare.sh /percorso/di/velo
+./mach --no-interactive bootstrap --application-choice browser && ./mach build && ./mach run
 ```
 
-Esito (Firefox ESR 153.9, 20 dicembre 2026): **il video parte su Windows x64, macOS arm64 e Linux x64**.
-Il server di Mozilla offre Widevine anche a «velo», per tutte le piattaforme di Velo tranne Linux ARM,
-per cui Google non lo produce.
+## Test
 
-Restano da verificare con il fork vero (fase 2): l'eseguibile firmato da noi su Windows e macOS, e Netflix
-con un account.
+```sh
+pip install -r gecko/e2e/requirements.txt
+VELO_BIN=/percorso/di/velo VELO_BRANDED=1 python -m unittest -v gecko/e2e/test_shell.py
+cd gecko/drm-check && npm ci && node run.mjs /percorso/di/velo
+```
 
-## 2. Interfaccia a schermo pieno: `prototype/`
+## Prototipo su Firefox ufficiale
 
-Il prototipo dell'interfaccia approvata nel mockup, su Firefox vero e senza ricompilarlo. Firefox lo
-carica a ogni avvio tramite la configurazione automatica (`defaults/pref/velo-autoconfig.js` → `velo.cfg`).
-La pagina occupa tutta la finestra e i comandi compaiono ai bordi:
-
-- in basso: schede, barra degli indirizzi (suggerimenti verso l'alto) e menu;
-- a sinistra «indietro», a destra «avanti»: il pulsante segue il mouse;
-- in alto: «Aggiorna» e i pulsanti della finestra.
-
-Con la tastiera: Ctrl+L apre la barra in basso; Alt+← e Alt+→ restano come in Firefox.
-
-Per provarlo: workflow «Gecko phase 1» → artefatto `velo-prototipo-<sistema>`. Oppure copiare il
-contenuto di `prototype/` nella cartella di Firefox ESR (su macOS in `Firefox.app/Contents/Resources/`).
+`prototype/install.sh <cartella di Firefox>` (su macOS `Firefox.app/Contents/Resources`) installa in un
+Firefox ESR l'interfaccia di `src/` e le impostazioni di `build/velo-prefs.js`, caricate all'avvio dalla
+configurazione automatica (`velo.cfg`). Il workflow «Gecko phase 1» ne prepara i pacchetti
+(`velo-prototipo-<sistema>`) e ripete la prova del DRM su Firefox ufficiale.
 
 - Usa un profilo suo, separato da quello del Firefox già installato.
 - Su macOS l'app modificata non è più firmata: la prima volta serve `xattr -cr "Velo prototipo.app"`.
-- È un prototipo: nel fork lo stesso codice diventa parte dell'interfaccia, non uno script caricato all'avvio.
 
-## 3. Build con il marchio Velo: `build/`
+## Risultati della fase 1 (20 dicembre 2026)
 
-Il sorgente di Firefox ESR compilato come Velo: `apply-branding.sh` parte dal marchio «unofficial» di
-Mozilla e mette nome e icone di Velo; `mozconfig` dà al programma il nome `velo` e toglie la segnalazione
-dei crash e gli aggiornamenti di Mozilla (Velo avrà i suoi). `prototype/distribution/distribution.ini`
-presenta Velo al server dei componenti come distribuzione «velo».
-
-Workflow «Gecko build» (a mano, dura ore): compila per Linux x64, aggiunge il prototipo dell'interfaccia,
-carica il pacchetto come artefatto e ripete la prova del DRM sull'eseguibile prodotto. Windows e macOS
-arrivano nella fase 2, insieme alla firma del codice.
+- Il server dei componenti di Mozilla offre Widevine alla distribuzione «velo» per Windows x64 e ARM,
+  macOS Intel e Apple Silicon, Linux x64; non per Linux ARM, per cui Google non lo produce.
+- Un video protetto con Widevine si riproduce su Windows x64, macOS arm64 e Linux x64 (Firefox ESR 153.9).
+- L'interfaccia a schermo pieno funziona su Firefox vero, provata con il mouse.

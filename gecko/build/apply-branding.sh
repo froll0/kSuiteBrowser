@@ -10,8 +10,7 @@ sed -i -e 's/^MOZ_APP_DISPLAYNAME=.*/MOZ_APP_DISPLAYNAME=Velo/' -e 's/^MOZ_MACBU
 sed -i -E -e 's/^(-brand-(shorter|short|shortcut|full|product)-name) = .*/\1 = Velo/' -e 's/^-vendor-short-name = .*/-vendor-short-name = Velo/' "$B/locales/en-US/brand.ftl"
 sed -i -E 's/^brand(Shorter|Short|Full)Name=.*/brand\1Name=Velo/' "$B/locales/en-US/brand.properties"
 sed -i 's#https://nightly.mozilla.org#https://github.com/froll0/kSuiteBrowser/releases#' "$B/pref/firefox-branding.js"
-for size in 16 22 24 32 48 64 128 256; do
-  if [ -f "$B/default$size.png" ]; then convert "$VELO/build/icon.png" -resize "${size}x${size}" "$B/default$size.png"; fi
-done
+# Velo's icons (gecko/branding: Linux PNGs, the Windows .ico, the macOS .icns), made from build/icon.png.
+cp "$VELO"/gecko/branding/* "$B/"
 grep -q 'Velo' "$B/locales/en-US/brand.ftl"
 echo "Velo branding in $B"

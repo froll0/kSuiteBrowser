@@ -1,0 +1,20 @@
+
+// ---- Velo (gecko/build/velo-prefs.js, appended to the branding prefs) ----
+// Velo is not Firefox: no Firefox welcome, terms or messages from Mozilla.
+pref("termsofuse.bypassNotification", true);
+pref("termsofuse.acceptedVersion", 4);
+pref("termsofuse.acceptedDate", "1766188800000");
+pref("browser.aboutwelcome.enabled", false);
+pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("toolkit.telemetry.enabled", false);
+pref("app.normandy.enabled", false);
+pref("app.shield.optoutstudies.enabled", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+// No title bar of the system: Velo draws the window buttons on its top edge, which also moves the window.
+pref("browser.tabs.inTitlebar", 1);
+// Widevine and the other media components come from Mozilla's server, asked for as the "velo" distribution.
+pref("media.gmp-manager.url", "https://aus5.mozilla.org/update/3/GMP/%VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/velo/1.0/update.xml");

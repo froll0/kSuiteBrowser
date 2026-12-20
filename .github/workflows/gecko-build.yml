@@ -1,5 +1,7 @@
-# Builds Velo from the Firefox ESR source with Velo's name and icons (gecko/build), then repeats the DRM
-# check on the result. Phase 1: Linux x64 only. Run by hand from the Actions tab; it takes hours.
+# Builds Velo from the Firefox ESR source (gecko/build/prepare.sh: branding, Velo's shell, patches, prefs)
+# for Linux, Windows and macOS, then tests each build on its system: the end-to-end checks of the shell
+# (gecko/e2e) and Widevine playback (gecko/drm-check). Run by hand from the Actions tab: it takes hours.
+# The compiler cache (sccache in the Actions cache) makes later runs faster.
 name: Gecko build
 
 on:
@@ -13,60 +15,137 @@ permissions:
   contents: read
 
 jobs:
-  linux:
-    name: Velo on Gecko (Linux x64)
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: windows-x64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
     env:
       FF: ${{ inputs.firefox }}
+      SCCACHE_GHA_ENABLED: "true"
+      MOZBUILD_STATE_PATH: ${{ github.workspace }}/.mozbuild
     steps:
       - uses: actions/checkout@v7
         with:
           path: velo
-      - name: Free disk space
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Free disk space (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
       - name: Firefox source
         run: |
-          curl -sfL "https://archive.mozilla.org/pub/firefox/releases/$FF/source/firefox-$FF.source.tar.xz" | tar xJ
+          curl -sfLo src.tar.xz "https://archive.mozilla.org/pub/firefox/releases/$FF/source/firefox-$FF.source.tar.xz"
+          tar xJf src.tar.xz
+          rm src.tar.xz
           mv firefox-*/ src
-      - name: Velo branding
+      - name: Velo source (branding, shell, patches, prefs)
+        working-directory: src
+        run: ../velo/gecko/build/prepare.sh ../velo
+      - name: Build (Linux, macOS)
+        if: runner.os != 'Windows'
         working-directory: src
         run: |
-          sudo apt-get install -y -qq imagemagick >/dev/null
-          ../velo/gecko/build/apply-branding.sh ../velo
-          cp ../velo/gecko/build/mozconfig mozconfig
-      - name: Toolchains
-        working-directory: src
-        run: ./mach --no-interactive bootstrap --application-choice browser
-      - name: Build
-        working-directory: src
-        run: ./mach build
-      - name: Package
-        working-directory: src
-        run: |
+          ./mach --no-interactive bootstrap --application-choice browser
+          ./mach build
           ./mach package
-          ls -la obj-velo/dist/velo-*.tar.*
-      - name: Add Velo's defaults and the interface prototype
+      - name: Install MozillaBuild (Windows)
+        if: runner.os == 'Windows'
         run: |
-          mkdir pkg
-          tar xf src/obj-velo/dist/velo-*.tar.* -C pkg
-          cp -R velo/gecko/prototype/. pkg/velo/
-          tar cJf velo-gecko-linux-x64.tar.xz -C pkg velo
+          curl -sfLo mb.exe https://archive.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe
+          ./mb.exe //S
+          for i in $(seq 1 120); do [ -f /c/mozilla-build/start-shell.bat ] && break; sleep 5; done
+          ls /c/mozilla-build
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        env:
+          USE_MINTTY: "0"
+        run: >-
+          C:\mozilla-build\start-shell.bat -c
+          "cd \"$(cygpath -u '%GITHUB_WORKSPACE%')/src\" && ./mach --no-interactive bootstrap --application-choice browser && ./mach build && ./mach package"
+      - name: Collect the package
+        run: |
+          mkdir out
+          ls -la src/obj-velo/dist/
+          case "$RUNNER_OS" in
+            Linux) cp src/obj-velo/dist/velo-*.tar.xz "out/velo-${{ matrix.name }}.tar.xz" ;;
+            Windows) cp src/obj-velo/dist/velo-*.zip "out/velo-${{ matrix.name }}.zip" ;;
+            macOS) cp src/obj-velo/dist/velo-*.dmg "out/velo-${{ matrix.name }}.dmg" ;;
+          esac
       - uses: actions/upload-artifact@v7
         with:
-          name: velo-gecko-linux-x64
-          path: velo-gecko-linux-x64.tar.xz
-      - name: DRM check on the Velo build
-        working-directory: velo/gecko/drm-check
+          name: velo-${{ matrix.name }}
+          path: out/*
+
+  test:
+    name: Test (${{ matrix.name }})
+    needs: build
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: windows-x64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: velo-${{ matrix.name }}
+          path: pkg
+      - name: Unpack
         run: |
-          sudo apt-get install -y -qq xvfb >/dev/null
+          cd pkg
+          case "$RUNNER_OS" in
+            Linux) tar xJf velo-*.tar.xz && echo "VELO_BIN=$PWD/velo/velo" >> "$GITHUB_ENV" ;;
+            Windows) 7z x -y velo-*.zip >/dev/null && echo "VELO_BIN=$(cygpath -w "$PWD/velo/velo.exe")" >> "$GITHUB_ENV" ;;
+            macOS)
+              hdiutil attach -nobrowse -mountpoint /Volumes/velo velo-*.dmg
+              cp -R /Volumes/velo/*.app ./Velo.app
+              hdiutil detach /Volumes/velo
+              echo "VELO_BIN=$PWD/Velo.app/Contents/MacOS/velo" >> "$GITHUB_ENV" ;;
+          esac
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: End-to-end checks of the shell
+        env:
+          VELO_BRANDED: "1"
+        run: |
+          pip install -q -r gecko/e2e/requirements.txt
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -qq xvfb >/dev/null; RUN="xvfb-run -a -s '-screen 0 1280x800x24'"; fi
+          eval $RUN python -m unittest -v gecko/e2e/test_shell.py
+      - name: Widevine playback
+        working-directory: gecko/drm-check
+        env:
+          VELO_BRANDED: "1"
+        run: |
           npm ci
-          xvfb-run -a node run.mjs "$GITHUB_WORKSPACE/pkg/velo/velo" drm-velo.png | tee drm-velo.json
+          if [ "$RUNNER_OS" = Linux ]; then RUN="xvfb-run -a"; fi
+          $RUN node run.mjs "$VELO_BIN" "drm-${{ matrix.name }}.png" | tee "drm-${{ matrix.name }}.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: drm-velo-linux
-          path: velo/gecko/drm-check/drm-velo.*
+          name: test-${{ matrix.name }}
+          path: gecko/drm-check/drm-*
           if-no-files-found: ignore

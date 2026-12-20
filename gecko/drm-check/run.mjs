@@ -41,7 +41,8 @@ const browser = await puppeteer.launch({
   extraPrefsFirefox: {
     'media.eme.enabled': true,
     'media.gmp-manager.updateEnabled': true,
-    'media.gmp-manager.url': GMP_URL,
+    // A Velo build asks for it as "velo" by itself (gecko/build/velo-prefs.js); Firefox is told to here.
+    ...(process.env.VELO_BRANDED === '1' ? {} : { 'media.gmp-manager.url': GMP_URL }),
     'media.gmp-widevinecdm.visible': true,
     'media.gmp-widevinecdm.enabled': true,
     'media.gmp-provider.enabled': true,

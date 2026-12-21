@@ -30,10 +30,11 @@ var VeloUpdate = {
     return 0;
   },
 
-  // The package of this system among a release's files.
+  // The package of this system among a release's files; on Windows the installer before the zip.
   asset(release) {
     const name = { linux: "velo-linux-", win: "velo-windows-", macosx: "velo-macos-" }[AppConstants.platform];
-    return (release.assets || []).find(a => name && a.name.startsWith(name))?.browser_download_url;
+    const mine = (release.assets || []).filter(a => name && a.name.startsWith(name));
+    return (mine.find(a => a.name.endsWith("-setup.exe")) || mine[0])?.browser_download_url;
   },
 
   // Returns the newer version it offered, or null. `force` skips the once-a-day limit (tests).

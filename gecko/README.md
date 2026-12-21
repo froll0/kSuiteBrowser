@@ -25,7 +25,7 @@ Regola: il comportamento di Velo sta in `src/`; le patch si limitano a collegarl
 
 Workflow **«Gecko build»** (a mano dalla scheda Actions; dura ore): compila per Linux x64, Windows x64 e
 macOS arm64, poi su ciascun sistema esegue i test end-to-end e la prova del DRM sull'eseguibile prodotto.
-I pacchetti sono negli artefatti `velo-<sistema>`: archivio per Linux, zip per Windows, dmg per macOS.
+I pacchetti sono negli artefatti `velo-<sistema>`: archivio per Linux, installer (`-setup.exe`) e zip per Windows, dmg per macOS.
 
 ## Aggiornamenti
 

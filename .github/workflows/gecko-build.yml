@@ -131,7 +131,10 @@ jobs:
           ls -la src/obj-velo/dist/
           case "${{ matrix.name }}" in
             linux-*) cp src/obj-velo/dist/velo-*.tar.xz "out/velo-${{ matrix.name }}.tar.xz" ;;
-            windows-*) cp src/obj-velo/dist/velo-*.zip "out/velo-${{ matrix.name }}.zip" ;;
+            windows-*)
+              # The zip, not the XPT one next to it; and Firefox's installer, which the Velo build makes too.
+              cp src/obj-velo/dist/velo-*.win64.zip "out/velo-${{ matrix.name }}.zip"
+              cp src/obj-velo/dist/velo-*.installer.exe "out/velo-${{ matrix.name }}-setup.exe" ;;
             macos-*) cp src/obj-velo/dist/velo-*.dmg "out/velo-${{ matrix.name }}.dmg" ;;
           esac
       - uses: actions/upload-artifact@v7
@@ -233,10 +236,10 @@ jobs:
           V=$(tr -d '[:space:]' < gecko/VERSION)
           TAG="gecko-v$V"
           ls -la pkg
-          [ "$(ls pkg | wc -l)" -eq "$(echo "$SYSTEMS" | jq length)" ] || { echo "missing packages"; exit 1; }
+          for name in $(echo "$SYSTEMS" | jq -r '.[]'); do ls pkg/velo-$name.* >/dev/null || { echo "missing: $name"; exit 1; }; done
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists: raise gecko/VERSION"; exit 1
           fi
-          printf 'Velo %s su Gecko (Firefox ESR %s), anteprima.\n\nPacchetti: Linux x64 (.tar.xz), Windows x64 (.zip), macOS Apple Silicon (.dmg). Non ancora firmati.\n' "$V" "${{ inputs.firefox }}" > notes.md
+          printf 'Velo %s su Gecko (Firefox ESR %s), anteprima.\n\nPacchetti: Linux x64 (.tar.xz), Windows x64 (installer -setup.exe, oppure .zip), macOS Apple Silicon (.dmg). Non ancora firmati.\n' "$V" "${{ inputs.firefox }}" > notes.md
           gh release create "$TAG" pkg/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Velo $V (Gecko, anteprima)" --notes-file notes.md --prerelease --latest=false

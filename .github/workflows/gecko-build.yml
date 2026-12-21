@@ -144,9 +144,22 @@ jobs:
           npm ci
           if [ "$RUNNER_OS" = Linux ]; then RUN="xvfb-run -a"; fi
           $RUN node run.mjs "$VELO_BIN" "drm-${{ matrix.name }}.png" | tee "drm-${{ matrix.name }}.json"
+      - name: Screenshots of the shell (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          mkdir -p shots
+          for state in none bottom left top search; do
+            P=$(mktemp -d)
+            VELO_SHOW=$([ $state = none ] || echo $state) xvfb-run -a -s "-screen 0 1280x800x24" bash -c \
+              "\"$VELO_BIN\" --no-remote --profile $P -width 1280 -height 800 https://example.org/ & sleep 15; import -window root shots/$state.png; kill %1" || true
+          done
+          ls -la shots
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-${{ matrix.name }}
-          path: gecko/drm-check/drm-*
+          path: |
+            gecko/drm-check/drm-*
+            shots/
           if-no-files-found: ignore

@@ -26,8 +26,12 @@ case "$(uname -s)" in
 esac
 # Fewer parallel jobs and a lower priority where asked (VELO_JOBS): on the 4-core Linux runners a full-speed
 # build starves the runner's own agent, which then loses contact with GitHub.
+# (nice only on Linux and macOS: in MozillaBuild it starts mach without the environment.)
 if [ -n "${VELO_JOBS:-}" ]; then
-  nice -n 10 ./mach build -j"$VELO_JOBS"
+  case "$(uname -s)" in
+    MINGW*|MSYS*) ./mach build -j"$VELO_JOBS" ;;
+    *) nice -n 10 ./mach build -j"$VELO_JOBS" ;;
+  esac
 else
   ./mach build
 fi

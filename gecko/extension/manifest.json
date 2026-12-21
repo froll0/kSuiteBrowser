@@ -23,6 +23,8 @@
     "sessions",
     "history",
     "bookmarks",
+    "privacy",
+    "browsingData",
     "<all_urls>"
   ],
   "background": {
@@ -48,11 +50,14 @@
     "open_at_install": false
   },
   "options_ui": {
-    "page": "options.html",
+    "page": "settings.html",
     "open_in_tab": true
   },
   "content_security_policy": "script-src 'self'; object-src 'none'",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
+  },
+  "chrome_settings_overrides": {
+    "homepage": "newtab.html"
   }
 }

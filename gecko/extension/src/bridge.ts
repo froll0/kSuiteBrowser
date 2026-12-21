@@ -147,7 +147,10 @@ const bridge = {
     const app = INFOMANIAK_APPS.find((a) => a.id === appId);
     if (app) await openTab(app.url);
   },
-  openSettingsPage: async (): Promise<void> => browser.runtime.openOptionsPage(),
+  openSettingsPage: async (section?: string): Promise<void> => {
+    if (section === 'account' || section === 'ai' || section === 'privacy') await openTab(browser.runtime.getURL(`settings.html#${section}`));
+    else await browser.runtime.openOptionsPage();
+  },
   events: {
     onAi: aiEvents.on,
     onDownloads: downloadEvents.on,

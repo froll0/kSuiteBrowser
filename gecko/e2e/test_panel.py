@@ -99,18 +99,18 @@ class VeloPanelTest(unittest.TestCase):
         return self.m.execute_script("return document.body.innerText")
 
     def test_1_settings_save_the_token_and_the_panel_shows_the_account(self):
-        self.content(self.base + "options.html")
+        self.content(self.base + "settings.html#account")
         # The extension's pages talk to the mock instead of Infomaniak (read by gecko/extension/src/env.ts).
         self.m.execute_script(
             "localStorage.setItem('veloEnv', JSON.stringify({VELO_API_BASE: arguments[0], VELO_MAIL_API_BASE: arguments[1]}))",
             script_args=[self.env["VELO_API_BASE"], self.env["VELO_MAIL_API_BASE"]],
         )
         self.m.refresh()
-        wait(lambda: self.m.find_element(By.ID, "token"), message="the settings page")
-        self.m.find_element(By.ID, "token").send_keys("mock-token")
-        self.m.find_element(By.ID, "save").click()
-        wait(lambda: "Giulia Bianchi" in self.m.find_element(By.ID, "status").text, message="the account to be checked")
-        self.assertTrue(self.m.find_element(By.ID, "remove").is_displayed())
+        token = wait(lambda: self.m.find_element(By.ID, "token"), message="the settings page")
+        token.send_keys("mock-token")
+        self.m.find_element(By.ID, "token-save").click()
+        wait(lambda: "Giulia Bianchi" in self.m.find_element(By.ID, "token-message").text, message="the account to be checked (" + self.m.find_element(By.ID, "token-message").text + ")")
+        wait(lambda: self.m.find_element(By.ID, "token-remove").is_displayed(), message="the account to be connected")
 
         self.content(self.base + "panel.html")
         wait(lambda: "Giulia Bianchi" in self.text(), message="the profile in the panel")
@@ -157,7 +157,7 @@ class VeloPanelTest(unittest.TestCase):
         site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
         threading.Thread(target=site.serve_forever, daemon=True).start()
         try:
-            self.content(self.base + "options.html")
+            self.content(self.base + "settings.html#privacy")
             # A one-line filter list instead of Ghostery's (read by the background page), then the level
             # changed in the settings, as a person would: off, then standard.
             self.m.execute_script("""
@@ -165,8 +165,9 @@ class VeloPanelTest(unittest.TestCase):
               env.VELO_FILTER_LIST = '/velo-ad-test.png';
               localStorage.setItem('veloEnv', JSON.stringify(env));
             """)
+            self.m.refresh()
             for level in ("off", "standard"):
-                self.m.find_element(By.CSS_SELECTOR, f"input[name=tracking][value={level}]").click()
+                wait(lambda: self.m.find_element(By.CSS_SELECTOR, f"input[name=tracking][value={level}]"), message="the privacy settings").click()
                 time.sleep(1)
             page = f"http://127.0.0.1:{site.server_address[1]}/page.html"
 
@@ -210,6 +211,40 @@ class VeloPanelTest(unittest.TestCase):
             self.m.close()
             self.m.switch_to_window(self.m.window_handles[0])
             self.m.set_context(self.m.CONTEXT_CHROME)
+
+
+    def test_5_privacy_settings_reach_firefox(self):
+        self.content(self.base + "settings.html#privacy")
+        try:
+            pref = lambda name: self.chrome_pref(name)
+            # Velo's defaults: third-party cookies blocked, WebRTC on the main connection only.
+            wait(lambda: pref("network.cookie.cookieBehavior") == 1, message="third-party cookies blocked")
+            self.assertTrue(pref("media.peerconnection.ice.default_address_only"))
+            self.assertFalse(pref("privacy.resistFingerprinting"))
+            # The page shows the state of HTTPS-only mode, which is changed in Firefox's settings.
+            wait(lambda: self.m.find_element(By.ID, "https-state").text, message="the HTTPS-only state")
+            # Changed on the page: they follow.
+            self.m.find_element(By.XPATH, "//input[@id='set-blockThirdPartyCookies']/..").click()
+            wait(lambda: pref("network.cookie.cookieBehavior") == 5, message="cookies partitioned instead of blocked")
+            self.m.find_element(By.CSS_SELECTOR, "input[name=fingerprint][value=strict]").click()
+            wait(lambda: pref("privacy.resistFingerprinting") is True, message="the strict fingerprinting protection")
+            self.m.find_element(By.XPATH, "//input[@id='set-blockThirdPartyCookies']/..").click()
+            self.m.find_element(By.CSS_SELECTOR, "input[name=fingerprint][value=standard]").click()
+            wait(lambda: pref("privacy.resistFingerprinting") is False and pref("network.cookie.cookieBehavior") == 1, message="the defaults back")
+        finally:
+            self.m.set_context(self.m.CONTEXT_CHROME)
+
+    def chrome_pref(self, name):
+        context = self.m._send_message("Marionette:GetContext").get("value")
+        self.m.set_context(self.m.CONTEXT_CHROME)
+        try:
+            return self.m.execute_script("""
+              const [n] = arguments, P = Services.prefs;
+              const t = P.getPrefType(n);
+              return t === P.PREF_BOOL ? P.getBoolPref(n) : t === P.PREF_INT ? P.getIntPref(n) : t === P.PREF_STRING ? P.getStringPref(n) : null;
+            """, script_args=[name])
+        finally:
+            self.m.set_context(context)
 
 
 if __name__ == "__main__":

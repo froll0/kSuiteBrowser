@@ -14,6 +14,14 @@ pref("app.shield.optoutstudies.enabled", false);
 pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+// Privacy on by default (Velo's settings page says so): Global Privacy Control, HTTPS only (changed in
+// Firefox's settings), link cleaning (tracking
+// parameters), Firefox's fingerprinting protection, also outside private windows.
+pref("privacy.globalprivacycontrol.enabled", true);
+pref("dom.security.https_only_mode", true);
+pref("privacy.query_stripping.enabled", true);
+pref("privacy.query_stripping.enabled.pbmode", true);
+pref("privacy.fingerprintingProtection", true);
 // No title bar of the system: Velo draws the window buttons on its top edge, which also moves the window.
 pref("browser.tabs.inTitlebar", 1);
 // Velo's panel (the sidebar) on the right, as in the Electron Velo; back stays alone on the left edge.

@@ -7,6 +7,7 @@
 import './env';
 import { WebExtensionBlocker } from '@ghostery/adblocker-webextension';
 import type { TrackingProtection } from '../../../src/shared/types';
+import { applyPrivacy } from './privacy';
 import { getSettings, onStoreChange } from './store';
 
 browser.browserAction.onClicked.addListener(() => void browser.sidebarAction.toggle());
@@ -81,6 +82,9 @@ function reapply(): void {
 }
 
 onStoreChange(({ settings }) => {
-  if (settings) reapply();
+  if (!settings) return;
+  reapply();
+  void getSettings().then(applyPrivacy);
 });
+void getSettings().then(applyPrivacy);
 reapply();

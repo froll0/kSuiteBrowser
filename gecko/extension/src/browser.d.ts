@@ -21,6 +21,11 @@ interface VeloTab {
   active: boolean;
 }
 
+interface VeloSetting {
+  set(details: { value: unknown }): Promise<boolean>;
+  get(details: object): Promise<{ value: unknown; levelOfControl: string }>;
+}
+
 declare const browser: {
   storage: {
     local: {
@@ -49,6 +54,8 @@ declare const browser: {
   };
   runtime: {
     openOptionsPage(): Promise<void>;
+    getManifest(): { version: string };
+    getBrowserInfo(): Promise<{ name: string; version: string }>;
     getURL(path: string): string;
     sendMessage(message: unknown): Promise<any>;
     onMessage: { addListener(fn: (message: any, sender: unknown) => Promise<unknown> | void): void };
@@ -67,6 +74,13 @@ declare const browser: {
     setPanel(details: { panel: string }): Promise<void>;
   };
   extension: { inIncognitoContext: boolean };
+  privacy: {
+    network: Record<'httpsOnlyMode' | 'webRTCIPHandlingPolicy', VeloSetting>;
+    websites: Record<'cookieConfig' | 'resistFingerprinting', VeloSetting>;
+  };
+  browsingData: {
+    remove(options: { since?: number }, dataTypes: Record<string, boolean>): Promise<void>;
+  };
   topSites: {
     get(options: { limit?: number; onePerDomain?: boolean; includeFavicon?: boolean }): Promise<Array<{ url: string; title?: string; favicon?: string }>>;
   };

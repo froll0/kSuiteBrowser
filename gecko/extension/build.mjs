@@ -13,7 +13,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 await build({
-  entryPoints: ['panel', 'options', 'background', 'cosmetics', 'newtab'].map((n) => join(here, 'src', `${n}.ts`)),
+  entryPoints: ['panel', 'settings', 'background', 'cosmetics', 'newtab'].map((n) => join(here, 'src', `${n}.ts`)),
   outdir: dist,
   bundle: true,
   format: 'esm',
@@ -37,6 +37,7 @@ cpSync(join(repo, 'src', 'renderer', 'fonts'), join(dist, 'fonts'), { recursive:
 const pages = join(repo, 'src', 'pages');
 writeFileSync(join(dist, 'page.css'), readFileSync(join(pages, 'shared', 'page.css'), 'utf8').replaceAll('velo://assets/fonts/', 'fonts/'));
 cpSync(join(pages, 'newtab', 'newtab.css'), join(dist, 'newtab.css'));
+cpSync(join(pages, 'settings', 'settings.css'), join(dist, 'settings.css'));
 writeFileSync(join(dist, 'newtab.html'), readFileSync(join(pages, 'newtab', 'index.html'), 'utf8').replace('<script src="newtab.js"></script>', '<script type="module" src="newtab.js"></script>'));
 cpSync(join(repo, 'gecko', 'branding', 'default32.png'), join(dist, 'icon-32.png'));
 cpSync(join(repo, 'gecko', 'branding', 'default64.png'), join(dist, 'icon-64.png'));

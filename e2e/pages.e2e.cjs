@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { launchVelo, serve, sleep, until } = require('./helpers.cjs');
@@ -67,6 +69,25 @@ test('settings show one page at a time and search all of them', async () => {
     await settings.click('.nav a[href="#about"]');
     assert.deepEqual(await until(async () => ((await visible()).join() === 'about,crashes' ? true : null)), true);
     assert.equal(await settings.inputValue('#filter'), '');
+  } finally {
+    await velo.close();
+  }
+});
+
+test('settings prepare the move to Velo on Gecko and can take it back', async () => {
+  const velo = await launchVelo();
+  try {
+    const file = path.join(velo.userData, 'gecko-handoff.json');
+    const settings = await velo.openTab('velo://settings/#gecko', 'velo://settings');
+    await settings.click('#gecko button.primary');
+    await settings.waitForSelector('#gecko button:not(.primary)');
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(data.version, 1);
+    assert.ok(Array.isArray(data.logins));
+    if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    await settings.click('#gecko button:not(.primary)');
+    await settings.waitForSelector('#gecko button.primary');
+    assert.equal(fs.existsSync(file), false);
   } finally {
     await velo.close();
   }

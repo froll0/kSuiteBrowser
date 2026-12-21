@@ -1,4 +1,5 @@
 import { h } from '../../renderer/dom';
+import { RELEASES_URL } from '../../shared/release';
 import { permissionLabel } from '../../shared/external-protocols';
 import { SECURE_DNS_PROVIDERS, validDohTemplate, type SecureDnsChoice } from '../../shared/secure-dns';
 import { ASKABLE_PERMISSIONS, DEFAULT_SETTINGS, REMINDER_MINUTES, SLEEP_MINUTES } from '../../shared/settings-schema';
@@ -1120,6 +1121,41 @@ async function aboutSection(): Promise<HTMLElement> {
 
 // ---------- Workspaces, containers, profiles ----------
 
+/** The move to Velo on Gecko: the secrets it can't read by itself, prepared on request. */
+async function geckoSection(): Promise<HTMLElement> {
+  const st = await internal.geckoHandoff.status();
+  const intro = row(tr('Velo su Gecko'),
+    h('span', {}, tr('La prossima versione di Velo usa il motore di Firefox (Gecko) al posto di Chromium. Al primo avvio porta con sé preferiti, cronologia e impostazioni di questo profilo. '),
+      h('a', { href: RELEASES_URL, target: '_blank' }, tr('Scarica l’anteprima'))), null);
+  if (!st.available) return section('gecko', tr('Passa a Velo su Gecko'), intro, row(tr('Password e account'), tr('Il passaggio si prepara dal profilo principale.'), null));
+  const message = h('span', { class: 'message', role: 'status' });
+  const rows: Array<Node | null> = [intro];
+  if (st.preparedAt) {
+    rows.push(row(tr('Pronto'),
+      tr('Preparato il {0}. Velo su Gecko lo importa e lo cancella al primo avvio; se non lo installi entro una settimana, Velo lo cancella.', new Date(st.preparedAt).toLocaleString(localeTag())),
+      h('button', { onclick: async () => { await internal.geckoHandoff.remove(); void render(); } }, tr('Annulla'))));
+  } else {
+    const primary = st.hasPrimary ? h('input', { type: 'password', autocomplete: 'current-password', placeholder: tr('Password principale'), 'aria-label': tr('Password principale') }) : null;
+    const form = h('form', { class: 'control' }, primary, h('button', { class: 'primary', type: 'submit' }, tr('Prepara il passaggio')));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await internal.geckoHandoff.write(primary?.value);
+      if (!res.ok) {
+        message.textContent = res.error;
+        message.className = 'message error';
+        return;
+      }
+      void render();
+    });
+    rows.push(h('div', { class: 'row stack', 'data-search': tr('passaggio gecko firefox password carte token migrazione') },
+      h('div', { class: 'text' },
+        h('div', { class: 'title' }, tr('Password, carte, indirizzi e account Infomaniak')),
+        h('div', { class: 'desc' }, tr('Sono protetti dal portachiavi del sistema: Velo su Gecko non può leggerli da solo. Preparali qui prima di installarlo. Restano in un file nella cartella del profilo, leggibile solo dal tuo utente, finché Velo su Gecko non li importa.'))),
+      form, message));
+  }
+  return section('gecko', tr('Passa a Velo su Gecko'), ...rows);
+}
+
 function colorSelect(value: TagColor, label: string, onChange: (c: TagColor) => void): HTMLSelectElement {
   const select = h('select', { 'aria-label': label, class: 'color-select' }, ...TAG_COLORS.map((c) => h('option', { value: c, selected: c === value }, tr(TAG_COLOR_INFO[c].name))));
   const paint = () => select.style.setProperty('--tag', TAG_COLOR_INFO[select.value as TagColor].light);
@@ -1262,7 +1298,7 @@ async function render(): Promise<void> {
   if (settings.theme === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = settings.theme;
   const scroll = content.scrollTop || document.scrollingElement?.scrollTop || 0;
-  const sections = [await generalSection(), appearanceSection(), layoutSection(), zoomSection(), await shortcutsSection(), workspacesSection(), await profilesSection(), await notificationsSection(), await passwordsSection(), privacySection(), permissionsSection(), await accountSection(), syncSection(), await aiSection(), await aboutSection()];
+  const sections = [await generalSection(), appearanceSection(), layoutSection(), zoomSection(), await shortcutsSection(), workspacesSection(), await profilesSection(), await notificationsSection(), await passwordsSection(), privacySection(), permissionsSection(), await accountSection(), syncSection(), await aiSection(), await aboutSection(), await geckoSection()];
   // Some builders return several sections in a wrapper: every section is a direct child of the content.
   content.replaceChildren(filterSummary, ...sections.flatMap((el) => (el.tagName === 'SECTION' ? [el] : [...el.querySelectorAll<HTMLElement>(':scope > section')])));
   hydrateIcons(content);

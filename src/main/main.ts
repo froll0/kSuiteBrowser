@@ -1,5 +1,5 @@
 // Must stay first: the profile folder, then the interface language, are chosen before the other modules load.
-import './profile-boot';
+import { PROFILE_ID, PROFILES_ROOT } from './profile-boot';
 import './locale-boot';
 import {
   BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, session as electronSession, shell,
@@ -45,6 +45,7 @@ import { NotificationCenter } from './notifications';
 import { UpdateService } from './updater';
 import { PasswordManager, currentTotp } from './passwords/manager';
 import { originOf } from './passwords/vault';
+import { geckoHandoffDate, removeGeckoHandoff, removeStaleGeckoHandoff, writeGeckoHandoff } from './gecko-handoff';
 import { configurePermissions, memoryOnly, persistentMemory } from './permissions';
 import { PrivacyGuard } from './privacy';
 import { CloudServices } from './services';
@@ -340,6 +341,8 @@ async function start(): Promise<void> {
   registerInternalIpc();
   registerAdblockIpc();
   // Extensions and Tor were removed: what older versions left in the profile goes too.
+  // The secrets prepared for Velo on Gecko and left there for a week: the move didn't happen.
+  if (PROFILE_ID === 'default') removeStaleGeckoHandoff(PROFILES_ROOT);
   await purgeRemovedFeatures(app.getPath('userData'), electronSession.defaultSession).catch((err) => console.error('[profilo] pulizia non riuscita:', err));
   Menu.setApplicationMenu(buildMenu());
 
@@ -1965,6 +1968,31 @@ function registerInternalIpc(): void {
   const P = ['passwords'];
   const vault = () => passwords.vault;
   handleInternal(INTERNAL.pwStatus, [...P, 'settings'], () => vault().status());
+  // Only the default profile moves: Velo on Gecko reads Velo's usual folder.
+  handleInternal(INTERNAL.geckoHandoffStatus, ['settings'], () => ({
+    available: PROFILE_ID === 'default',
+    preparedAt: geckoHandoffDate(PROFILES_ROOT),
+    hasPrimary: vault().status().hasPrimary,
+  }));
+  handleInternal(INTERNAL.geckoHandoffWrite, ['settings'], (_e, primary?: string) => wrap(async () => {
+    if (PROFILE_ID !== 'default') throw new Error(tr('Il passaggio si prepara dal profilo principale.'));
+    // Every password in clear text in a file: the primary password again, as for the export.
+    const status = vault().status();
+    if (status.hasPrimary) {
+      if (!(await vault().checkPrimary(String(primary ?? '')))) throw new Error(tr('Password principale errata.'));
+      if (status.state === 'locked') await vault().unlock(String(primary ?? ''));
+    }
+    const ready = vault().status().state === 'unlocked';
+    const logins = ready ? vault().list() : [];
+    writeGeckoHandoff(PROFILES_ROOT, {
+      token: settings.getToken(),
+      logins,
+      addresses: ready ? vault().addresses() : [],
+      cards: ready ? vault().cards() : [],
+    });
+    return { logins: logins.length };
+  }));
+  handleInternal(INTERNAL.geckoHandoffRemove, ['settings'], () => removeGeckoHandoff(PROFILES_ROOT));
   handleInternal(INTERNAL.pwUnlock, P, (_e, primary: string) => wrap(async () => {
     await vault().unlock(String(primary ?? ''));
     passwords.touch();

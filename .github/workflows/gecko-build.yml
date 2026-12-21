@@ -189,7 +189,7 @@ jobs:
         run: |
           pip install -q -r gecko/e2e/requirements.txt
           if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -qq xvfb >/dev/null; RUN="xvfb-run -a -s '-screen 0 1280x800x24'"; fi
-          eval $RUN python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py
+          eval $RUN python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py gecko/e2e/test_migration.py
       - name: Widevine playback
         working-directory: gecko/drm-check
         env:

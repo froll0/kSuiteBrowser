@@ -4,6 +4,13 @@ Le note di ogni versione. La sezione di una versione diventa il testo della sua 
 
 ## Prossima versione
 
+### Novità
+- Impostazioni › Passa a Velo su Gecko: prepara il passaggio alla prossima versione di Velo, basata sul motore
+  di Firefox. Velo su Gecko porta con sé da solo preferiti, cronologia e impostazioni; password, carte,
+  indirizzi e token Infomaniak (protetti dal portachiavi del sistema) li prepari qui. Restano in un file
+  leggibile solo dal tuo utente, che Velo su Gecko cancella dopo averli importati; se non lo installi entro una
+  settimana, lo cancella Velo.
+
 ### Correzioni
 - Cancellando la cronologia (o la cache) si cancellano anche le icone dei siti salvate: erano un elenco dei siti
   visitati rimasto sul disco.

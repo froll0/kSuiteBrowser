@@ -10,7 +10,7 @@ Non teniamo una copia del sorgente di Firefox: a ogni build si scarica il sorgen
 
 | Cartella | Cosa contiene |
 | --- | --- |
-| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: in `browser/base/content/velo/`, l'interfaccia a schermo pieno (`velo-shell.{js,css}`) e l'avviso di aggiornamento (`velo-update.js`); in `browser/extensions/velo/`, i file di build dell'estensione interna |
+| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: in `browser/base/content/velo/`, l'interfaccia a schermo pieno (`velo-shell.{js,css}`) l'avviso di aggiornamento (`velo-update.js`) e il passaggio dal Velo su Electron (`velo-migrate.js`); in `browser/extensions/velo/`, i file di build dell'estensione interna |
 | `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica i file di Velo in `browser.xhtml` e li impacchetta; `0002-velo-extension.patch`, che aggiunge l'estensione interna alla build |
 | `extension/` | L'estensione interna di Velo: il pannello Infomaniak nella barra laterale (Home, IA, kDrive, Mail, Agenda, Download), la nuova scheda (`src/pages/newtab`), il blocco di pubblicità e tracker, le impostazioni di Velo (con le scelte di privacy applicate a Firefox) e la ricerca unificata (`src/pages/search`, dalla barra degli indirizzi con «v» e uno spazio). Rende DuckDuckGo il motore della barra degli indirizzi. Riusa il codice di Velo su Electron (`src/api`, `src/shared`, `src/renderer/panel.ts`) tramite un ponte sulle API delle estensioni (`extension/src/bridge.ts`; `extension/src/pages.ts`, `newtab.ts` e `search.ts` per le pagine di `src/pages`) |
 | `VERSION` | La versione di Velo su Gecko (diventa la preferenza `velo.version` e il tag `gecko-vX.Y.Z`) |
@@ -42,6 +42,19 @@ npx tsc -p .                                       # controllo dei tipi
 Per provarla senza compilare Velo, i test la installano in un Firefox ESR (`xpinstall.signatures.required`
 falso, ammesso solo dalle ESR) e la fanno parlare con il server Infomaniak finto di `e2e/mock-infomaniak.cjs`.
 
+## Passaggio dal Velo su Electron
+
+Al primo avvio `velo-migrate.js` legge il profilo principale del Velo su Electron (la cartella `Velo` dei
+dati delle app: `~/.config/Velo`, `%APPDATA%\Velo`, `~/Library/Application Support/Velo`) e porta qui
+preferiti e cronologia (in quelli di Firefox), le impostazioni di Velo e il token (nell'estensione). I segreti
+protetti dal portachiavi del sistema li prepara il Velo su Electron, su richiesta (Impostazioni › Passa a
+Velo su Gecko, `src/main/gecko-handoff.ts`), nel file `gecko-handoff.json`: token, password, indirizzi e
+carte, che Velo su Gecko importa e cancella. Le chiavi dei codici a due fattori, che Firefox non gestisce,
+restano nell'estensione. Una sola volta: stato nella preferenza `velo.migration.state`.
+
+Velo su Gecko tiene i suoi profili in `Velo/Gecko` (`MOZ_APP_PROFILE` nel mozconfig), accanto ai dati del
+Velo su Electron.
+
 ## Aggiornamenti
 
 Velo non si aggiorna da solo: una volta al giorno chiede a GitHub l'elenco delle release e, se trova un
@@ -65,7 +78,7 @@ tar xJf firefox-153.9.0esr.source.tar.xz && cd firefox-153.9.0
 
 ```sh
 pip install -r gecko/e2e/requirements.txt
-VELO_BIN=/percorso/di/velo VELO_BRANDED=1 python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py
+VELO_BIN=/percorso/di/velo VELO_BRANDED=1 python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py gecko/e2e/test_migration.py
 cd gecko/drm-check && npm ci && node run.mjs /percorso/di/velo
 ```
 

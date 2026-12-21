@@ -166,6 +166,9 @@ class VeloShellTest(unittest.TestCase):
         if not BRANDED:
             self.skipTest("official Firefox")
         self.assertEqual(self.chrome("return Services.appinfo.name"), "Velo")
+        # Profiles in Velo/Gecko, next to the Electron Velo's data in the Velo folder (mozconfig).
+        root = self.chrome("return Services.dirsvc.get('DefProfRt', Ci.nsIFile).path").replace("\\", "/").lower()
+        self.assertTrue(root.endswith("velo/gecko/profiles") or root.endswith("velo/gecko"), root)
         self.assertRegex(self.chrome("return Services.prefs.getDefaultBranch('').getStringPref('velo.version')"), r"^\d+\.\d+\.\d+$")
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('browser.aboutwelcome.enabled')"))
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('datareporting.healthreport.uploadEnabled')"))

@@ -42,6 +42,12 @@ export const internal = {
   chooseDownloadDir: () => call<string | null>(INTERNAL.chooseDownloadDir),
   downloadDir: () => call<string>(INTERNAL.downloadDirInfo),
   about: () => call<AboutInfo>(INTERNAL.about),
+  /** The move to Velo on Gecko: the file with the secrets it reads at its first start (src/main/gecko-handoff.ts). */
+  geckoHandoff: {
+    status: () => call<{ available: boolean; preparedAt: number | null; hasPrimary: boolean }>(INTERNAL.geckoHandoffStatus),
+    write: (primary?: string) => call<ApiResult<{ logins: number }>>(INTERNAL.geckoHandoffWrite, primary),
+    remove: () => call<void>(INTERNAL.geckoHandoffRemove),
+  },
   httpsContinue: (url: string) => call<void>(INTERNAL.httpsContinue, url),
   threatContinue: (url: string) => call<void>(INTERNAL.threatContinue, url),
   reader: {

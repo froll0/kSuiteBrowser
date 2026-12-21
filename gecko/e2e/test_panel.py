@@ -200,7 +200,17 @@ class VeloPanelTest(unittest.TestCase):
             wait(lambda: "newtab.html" in self.m.get_url(), message="Velo's new tab page")
             # Firefox prepares a new tab at startup, before test 1 pointed Velo's pages to the mock: load it again.
             self.m.refresh()
-            wait(lambda: "3 email da leggere" in self.text(), message="the unread mail on the new tab page")
+            try:
+                wait(lambda: "3 email da leggere" in self.text(), message="the unread mail on the new tab page")
+            except AssertionError:
+                # What the page saw: its address, its text, the mock's address it read, its sections.
+                print("new tab diagnosis:", self.m.execute_script("""
+                  return { url: location.href, origin: location.origin, env: localStorage.getItem('veloEnv'),
+                           text: document.body.innerText.slice(0, 600),
+                           today: document.getElementById('today')?.hidden,
+                           apps: document.querySelector('section[aria-labelledby="apps-title"]')?.className };
+                """), flush=True)
+                raise
             self.assertIn("le tue app", self.text().lower())
             self.assertTrue(self.m.find_element(By.ID, "greeting").text)
             search = self.m.find_element(By.ID, "search")

@@ -85,7 +85,8 @@ class VeloShellTest(unittest.TestCase):
         self.assertEqual(self.chrome("return getComputedStyle(document.getElementById('navigator-toolbox')).opacity"), "0")
         self.chrome("document.querySelector('.velo-edge[data-edge=bottom]').dispatchEvent(new MouseEvent('mouseenter'))")
         self.assertEqual(self.edge(), "bottom")
-        self.assertEqual(self.chrome("return getComputedStyle(document.getElementById('navigator-toolbox')).opacity"), "1")
+        # Shown with a short transition (Windows may still run it despite the reduced motion pref).
+        wait(lambda: self.chrome("return getComputedStyle(document.getElementById('navigator-toolbox')).opacity") == "1", 5, "the dock shown")
         self.hide()
 
     def test_address_bar_focus_opens_the_dock_and_keeps_it(self):

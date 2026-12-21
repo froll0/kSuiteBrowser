@@ -82,7 +82,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           # The workflow's sccache, as a Windows path for configure; 3 jobs, as on Linux, to stay within memory.
-          export VELO_SCCACHE="$(cygpath -m "$SCCACHE_PATH").exe" VELO_JOBS=3
+          export VELO_SCCACHE="$(cygpath -m "$SCCACHE_PATH")" VELO_JOBS=3
           # MozillaBuild's shell runs a script given by its path: a two-line one that calls mach-build.sh.
           printf '#!/bin/bash\nexec "%s" "%s"\n' "$(cygpath -u "$GITHUB_WORKSPACE/velo/gecko/build/mach-build.sh")" "$(cygpath -u "$GITHUB_WORKSPACE/src")" > /c/velo-build.sh
           cat /c/velo-build.sh

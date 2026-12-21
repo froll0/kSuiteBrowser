@@ -22,4 +22,7 @@ echo "signtool: $TOOL (${#files[@]} files)"
 # No conversion of the /options into paths by the shell.
 MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 "$TOOL" sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 \
   /f "$(cygpath -w "$VELO_WIN_PFX")" /p "$VELO_WIN_PFX_PASSWORD" "${files[@]}"
-MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 "$TOOL" verify /pa "${files[0]}"
+# The chain up to a trusted root: only for a real certificate (the throwaway one of test_signing has none).
+if [ "${VELO_WIN_PFX_TEST:-}" != 1 ]; then
+  MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 "$TOOL" verify /pa "${files[0]}"
+fi

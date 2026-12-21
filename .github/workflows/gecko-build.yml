@@ -154,6 +154,7 @@ jobs:
             $password = [Guid]::NewGuid().ToString()
             $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Velo test signing" -CertStoreLocation Cert:\CurrentUser\My
             Export-PfxCertificate -Cert $cert -FilePath $path -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+            "VELO_WIN_PFX_TEST=1" >> $env:GITHUB_ENV
           } else {
             Write-Host "No Windows certificate: unsigned"
             exit 0

@@ -26,7 +26,22 @@ interface VeloSetting {
   get(details: object): Promise<{ value: unknown; levelOfControl: string }>;
 }
 
+interface VeloRequestDetails {
+  url: string;
+  type: string;
+  tabId: number;
+}
+
 declare const browser: {
+  webRequest: {
+    onBeforeRequest: {
+      addListener(
+        fn: (details: VeloRequestDetails) => { cancel?: boolean; redirectUrl?: string },
+        filter: { urls: string[]; types?: string[] },
+        extra?: string[],
+      ): void;
+    };
+  };
   storage: {
     local: {
       get(keys?: string | string[] | null): Promise<Record<string, any>>;

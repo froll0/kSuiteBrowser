@@ -2,6 +2,33 @@
 
 export type ThreatKind = 'phishing' | 'malware';
 
+/**
+ * malware-filter lists (also used by uBlock Origin), with their mirrors. They are downloaded
+ * and checked locally: no address you visit is sent anywhere. Shared by the Electron Velo
+ * (src/main/threats.ts) and Velo on Gecko (gecko/extension/src/threats.ts).
+ */
+export const THREAT_LISTS: ReadonlyArray<{ kind: ThreatKind; urls: readonly string[] }> = [
+  {
+    kind: 'phishing',
+    urls: [
+      'https://malware-filter.gitlab.io/malware-filter/phishing-filter.txt',
+      'https://curbengh.github.io/malware-filter/phishing-filter.txt',
+      'https://malware-filter.pages.dev/phishing-filter.txt',
+    ],
+  },
+  {
+    kind: 'malware',
+    urls: [
+      'https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-online.txt',
+      'https://curbengh.github.io/malware-filter/urlhaus-filter-online.txt',
+      'https://malware-filter.pages.dev/urlhaus-filter-online.txt',
+    ],
+  },
+];
+
+/** Phishing sites change fast: the lists are refreshed twice a day. */
+export const THREAT_LISTS_MAX_AGE_MS = 12 * 3600 * 1000;
+
 export interface ParsedList {
   hosts: string[];
   /** "host/path…" prefixes, for bad pages on otherwise legitimate sites. */

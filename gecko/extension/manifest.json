@@ -67,5 +67,8 @@
   },
   "omnibox": {
     "keyword": "v"
-  }
+  },
+  "web_accessible_resources": [
+    "blocked.html"
+  ]
 }

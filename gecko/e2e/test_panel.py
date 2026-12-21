@@ -52,7 +52,11 @@ class Site(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         Site.asked.append(self.path)
-        if self.path == "/page.html":
+        if self.path == "/lists/phishing.txt":
+            body, kind = b"! a test list\n127.0.0.1/trappola\n", "text/plain"
+        elif self.path == "/trappola.html":
+            body, kind = b"<title>Trappola</title><h1>Accedi alla tua banca</h1>", "text/html"
+        elif self.path == "/page.html":
             body, kind = b'<title>Pagina</title><img id="ad" src="/velo-ad-test.png"><img id="ok" src="/ok.png">', "text/html"
         else:
             body, kind = PNG, "image/png"
@@ -272,6 +276,37 @@ class VeloPanelTest(unittest.TestCase):
                 with open(os.path.join(shots, "search.png"), "wb") as f:
                     f.write(base64.b64decode(self.m.screenshot()))
         finally:
+            self.m.set_context(self.m.CONTEXT_CHROME)
+
+    def test_8_phishing_warning_and_continue(self):
+        site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=site.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{site.server_address[1]}"
+        try:
+            self.content(self.base + "settings.html#privacy")
+            # A one-line list instead of malware-filter's; the protection turned off and on again reads it.
+            self.m.execute_script("""
+              const env = JSON.parse(localStorage.getItem('veloEnv') || '{}');
+              env.VELO_THREAT_LISTS = 'phishing=' + arguments[0] + '/lists/phishing.txt';
+              localStorage.setItem('veloEnv', JSON.stringify(env));
+            """, script_args=[base])
+            self.m.refresh()
+            switch = lambda: self.m.find_element(By.XPATH, "//input[@id='set-threatProtection']/..")
+            wait(switch, message="the setting").click()
+            time.sleep(0.5)
+            switch().click()
+            time.sleep(1)
+
+            def warned():
+                self.m.navigate(base + "/trappola.html")
+                return "blocked.html" in self.m.get_url()
+            wait(warned, 20, "Velo's warning before the listed page")
+            self.assertIn("127.0.0.1", self.text())
+            self.m.find_element(By.ID, "details-btn").click()
+            self.m.find_element(By.ID, "continue").click()
+            wait(lambda: self.m.get_url() == base + "/trappola.html", message="the page after 'continue anyway'")
+        finally:
+            site.shutdown()
             self.m.set_context(self.m.CONTEXT_CHROME)
 
     def chrome_pref(self, name):

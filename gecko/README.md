@@ -55,6 +55,16 @@ restano nell'estensione. Una sola volta: stato nella preferenza `velo.migration.
 Velo su Gecko tiene i suoi profili in `Velo/Gecko` (`MOZ_APP_PROFILE`, patch `0003-velo-profile-folder.patch`), accanto ai dati del
 Velo su Electron.
 
+## Rete: niente Google, solo i servizi previsti
+
+`velo-prefs.js` spegne la navigazione sicura (usa Google: al suo posto le liste anti-phishing di Velo
+nell'estensione, `extension/src/threats.ts`), Widevine finché un sito non lo chiede e la persona non lo attiva,
+la posizione dal servizio di Google, e i servizi di Mozilla che non riguardano la sicurezza (account e
+sincronizzazione, push, regione, controlli di connessione, suggerimenti, promozioni, chatbot). Restano i servizi
+di sicurezza di Mozilla (certificati ed estensioni revocati, impostazioni firmate, elenco dei componenti media).
+`e2e/net_audit.py` avvia Velo con un profilo nuovo, senza automazione, e fallisce se contatta Google o un host
+non previsto: gira nella CI dopo i test.
+
 ## Aggiornamenti
 
 Velo non si aggiorna da solo: una volta al giorno chiede a GitHub l'elenco delle release e, se trova un

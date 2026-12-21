@@ -194,6 +194,7 @@ function privacySection(): HTMLElement {
         { value: 'strict', title: tr('Rigorosa'), desc: tr('Valori uguali per tutti, come Tor Browser: letture canvas vuote, schermo arrotondato, lingua inglese, nessun elenco di dispositivi. Alcuni siti (editor di immagini, videochiamate) possono non funzionare.') },
       ], (v) => void update({ fingerprintProtection: v }), true),
     ),
+    row(tr('Protezione da phishing e malware'), tr('Blocca i siti che rubano password e dati e i download di malware conosciuti, con gli elenchi pubblici usati da uBlock Origin, controllati sul tuo computer. '), toggle('threatProtection', tr('Protezione da phishing e malware'))),
     row(tr('Blocca cookie di terze parti'), tr('I siti incorporati in altri (pulsanti social, pubblicità) non possono salvare cookie. Alcuni accessi con account esterni potrebbero non funzionare.'), toggle('blockThirdPartyCookies', tr('Blocca cookie di terze parti'))),
     h('div', { class: 'row stack', 'data-search': tr('webrtc ip videochiamate vpn') },
       h('div', { class: 'text' },

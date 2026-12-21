@@ -9,6 +9,7 @@ import { WebExtensionBlocker } from '@ghostery/adblocker-webextension';
 import { tr } from '../../../src/shared/i18n';
 import type { TrackingProtection } from '../../../src/shared/types';
 import { applyPrivacy } from './privacy';
+import { applyThreatSetting, startThreatProtection } from './threats';
 import { getSettings, onStoreChange } from './store';
 
 browser.browserAction.onClicked.addListener(() => void browser.sidebarAction.toggle());
@@ -94,6 +95,8 @@ onStoreChange(({ settings }) => {
   if (!settings) return;
   reapply();
   void getSettings().then(applyPrivacy);
+  void applyThreatSetting().catch((err) => console.error('[Velo] liste anti-phishing:', err));
 });
+startThreatProtection();
 void getSettings().then(applyPrivacy);
 reapply();

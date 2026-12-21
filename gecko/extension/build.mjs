@@ -13,7 +13,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 await build({
-  entryPoints: ['panel', 'settings', 'background', 'cosmetics', 'newtab', 'search'].map((n) => join(here, 'src', `${n}.ts`)),
+  entryPoints: ['panel', 'settings', 'background', 'cosmetics', 'newtab', 'search', 'blocked'].map((n) => join(here, 'src', `${n}.ts`)),
   outdir: dist,
   bundle: true,
   format: 'esm',
@@ -39,6 +39,8 @@ writeFileSync(join(dist, 'page.css'), readFileSync(join(pages, 'shared', 'page.c
 cpSync(join(pages, 'newtab', 'newtab.css'), join(dist, 'newtab.css'));
 cpSync(join(pages, 'settings', 'settings.css'), join(dist, 'settings.css'));
 cpSync(join(pages, 'search', 'search.css'), join(dist, 'search.css'));
+cpSync(join(pages, 'blocked', 'blocked.css'), join(dist, 'blocked.css'));
+writeFileSync(join(dist, 'blocked.html'), readFileSync(join(pages, 'blocked', 'index.html'), 'utf8').replace('<script src="blocked.js"></script>', '<script type="module" src="blocked.js"></script>'));
 writeFileSync(join(dist, 'search.html'), readFileSync(join(pages, 'search', 'index.html'), 'utf8').replace('<script src="search.js"></script>', '<script type="module" src="search.js"></script>'));
 writeFileSync(join(dist, 'newtab.html'), readFileSync(join(pages, 'newtab', 'index.html'), 'utf8').replace('<script src="newtab.js"></script>', '<script type="module" src="newtab.js"></script>'));
 cpSync(join(repo, 'gecko', 'branding', 'default32.png'), join(dist, 'icon-32.png'));

@@ -281,6 +281,11 @@ jobs:
           pip install -q -r gecko/e2e/requirements.txt
           if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -qq xvfb >/dev/null; RUN="xvfb-run -a -s '-screen 0 1280x800x24'"; fi
           eval $RUN python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py gecko/e2e/test_migration.py
+      # Velo left idle with a fresh profile: no Google, only the hosts it is meant to reach (gecko/e2e/net_audit.py).
+      - name: Network audit
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then RUN="xvfb-run -a"; fi
+          $RUN python gecko/e2e/net_audit.py 60
       - name: Widevine playback
         working-directory: gecko/drm-check
         env:

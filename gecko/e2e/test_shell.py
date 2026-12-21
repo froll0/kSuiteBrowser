@@ -179,6 +179,10 @@ class VeloShellTest(unittest.TestCase):
         self.assertRegex(self.chrome("return Services.prefs.getDefaultBranch('').getStringPref('velo.version')"), r"^\d+\.\d+\.\d+$")
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('browser.aboutwelcome.enabled')"))
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('datareporting.healthreport.uploadEnabled')"))
+        # Velo's defaults: no Safe Browsing (Google), DRM off until a site asks and the person turns it on.
+        defaults = "Services.prefs.getDefaultBranch('')"
+        self.assertFalse(self.chrome(f"return {defaults}.getBoolPref('browser.safebrowsing.phishing.enabled')"))
+        self.assertFalse(self.chrome(f"return {defaults}.getBoolPref('media.eme.enabled')"))
 
 
 if __name__ == "__main__":

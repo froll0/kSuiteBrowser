@@ -32,7 +32,8 @@ document.getElementById('host')!.textContent = target;
 
 document.getElementById('back')!.addEventListener('click', () => {
   if (history.length > 1) history.back();
-  else location.href = 'velo://newtab/';
+  // Velo on Gecko gives its own new tab page (gecko/extension/src/blocked.ts).
+  else location.href = (globalThis as { veloNewTab?: string }).veloNewTab ?? 'velo://newtab/';
 });
 const detailsBtn = document.getElementById('details-btn')!;
 detailsBtn.addEventListener('click', () => {

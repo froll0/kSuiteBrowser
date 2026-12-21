@@ -1,38 +1,13 @@
 import { app, net } from 'electron';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ThreatIndex, parseThreatList, type ThreatKind } from '../shared/threat-match';
+import { THREAT_LISTS, THREAT_LISTS_MAX_AGE_MS as MAX_AGE_MS, ThreatIndex, parseThreatList, type ThreatKind } from '../shared/threat-match';
 
-/** Phishing sites change fast: the lists are refreshed twice a day. */
-const MAX_AGE_MS = 12 * 3600 * 1000;
-
-/**
- * malware-filter lists (also used by uBlock Origin), with their mirrors. They are downloaded
- * and checked locally: no address you visit is sent anywhere.
- */
-const LISTS: Array<{ kind: ThreatKind; urls: string[] }> = [
-  {
-    kind: 'phishing',
-    urls: [
-      'https://malware-filter.gitlab.io/malware-filter/phishing-filter.txt',
-      'https://curbengh.github.io/malware-filter/phishing-filter.txt',
-      'https://malware-filter.pages.dev/phishing-filter.txt',
-    ],
-  },
-  {
-    kind: 'malware',
-    urls: [
-      'https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-online.txt',
-      'https://curbengh.github.io/malware-filter/urlhaus-filter-online.txt',
-      'https://malware-filter.pages.dev/urlhaus-filter-online.txt',
-    ],
-  },
-];
 
 /** Tests can point the lists elsewhere: VELO_THREAT_LISTS="phishing=http://…,malware=http://…". */
-function configuredLists(): Array<{ kind: ThreatKind; urls: string[] }> {
+function configuredLists(): ReadonlyArray<{ kind: ThreatKind; urls: readonly string[] }> {
   const env = process.env.VELO_THREAT_LISTS;
-  if (!env) return LISTS;
+  if (!env) return THREAT_LISTS;
   return env.split(',').map((pair) => {
     const [kind, url] = pair.split('=');
     return { kind: kind === 'malware' ? 'malware' : 'phishing', urls: [url] };
@@ -99,7 +74,7 @@ export class ThreatProtection {
   }
 
   /** Cached copy while fresh, otherwise a new download (the stale copy if every mirror fails). */
-  private async listText(path: string, urls: string[]): Promise<{ body: string; at: number } | null> {
+  private async listText(path: string, urls: readonly string[]): Promise<{ body: string; at: number } | null> {
     let cached: { body: string; at: number } | null = null;
     try {
       const info = await stat(path);

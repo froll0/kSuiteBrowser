@@ -6,3 +6,4 @@ Novità di questa anteprima:
 - Protezione da phishing e malware con liste aperte (malware-filter), con pagina di avviso e possibilità di proseguire.
 - Spenti i servizi Mozilla non legati alla sicurezza: account Firefox, notifiche push, suggerimenti di ricerca, promozioni, consigli di estensioni, segnalazione siti a Mozilla, tour, gruppi di schede con modelli scaricati, connessioni anticipate.
 - Ogni build è verificata da un controllo di rete: fallisce se il browser contatta Google o host non previsti.
+- Corretto: passando velocemente da un bordo all'altro, la barra appena aperta poteva richiudersi subito.

@@ -69,7 +69,10 @@ var VeloShell = {
 
     let edge = null;
     const openPopups = new Set();
+    let hideTimer = 0;
     const show = name => {
+      // A hide still pending from the edge just left must not close the one opening now.
+      clearTimeout(hideTimer);
       edge = name;
       root.setAttribute("velo-show", name);
       back.disabled = !gBrowser.canGoBack;
@@ -77,8 +80,9 @@ var VeloShell = {
     };
     // The dock stays while it is used: the mouse on it, typing in it, or one of its menus open.
     const inUse = () => toolbox.matches(":hover, :focus-within") || openPopups.size > 0;
-    const hideLater = () =>
-      setTimeout(() => {
+    const hideLater = () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
         if (forced || !edge) {
           return;
         }
@@ -89,6 +93,7 @@ var VeloShell = {
         edge = null;
         root.removeAttribute("velo-show");
       }, 200);
+    };
 
     const strip = (name, ...kids) => {
       const s = el("div", { class: "velo-edge", "data-edge": name }, ...kids);

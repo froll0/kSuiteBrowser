@@ -4,12 +4,15 @@ Le note di ogni versione. La sezione di una versione diventa il testo della sua 
 
 ## Prossima versione
 
+## 0.8.4
+
 ### Novità
 - Impostazioni › Passa a Velo su Gecko: prepara il passaggio alla prossima versione di Velo, basata sul motore
   di Firefox. Velo su Gecko porta con sé da solo preferiti, cronologia e impostazioni; password, carte,
   indirizzi e token Infomaniak (protetti dal portachiavi del sistema) li prepari qui. Restano in un file
   leggibile solo dal tuo utente, che Velo su Gecko cancella dopo averli importati; se non lo installi entro una
-  settimana, lo cancella Velo.
+  settimana, lo cancella Velo. Per provarla: l'[anteprima di Velo su Gecko](https://github.com/froll0/kSuiteBrowser/releases/tag/gecko-v0.9.0)
+  per Windows, macOS (Apple Silicon) e Linux.
 - Quando Velo su Gecko sarà disponibile per tutti, Velo lo annuncia con una barra e smette di cercare aggiornamenti
   propri (le anteprime non vengono annunciate).
 

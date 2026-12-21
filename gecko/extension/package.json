@@ -8,6 +8,8 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@ghostery/adblocker-webextension": "2.18.2",
+    "@ghostery/adblocker-webextension-cosmetics": "2.18.2",
     "esbuild": "0.28.2",
     "lucide": "1.66.0",
     "typescript": "5.9.3"

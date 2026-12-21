@@ -58,6 +58,9 @@ declare const browser: {
     setBadgeBackgroundColor(details: { color: string }): Promise<void>;
     onClicked: { addListener(fn: () => void): void };
   };
+  contentScripts: {
+    register(options: { matches: string[]; js: Array<{ file: string }>; runAt?: string; allFrames?: boolean; matchAboutBlank?: boolean }): Promise<{ unregister(): Promise<void> }>;
+  };
   sidebarAction: {
     toggle(): Promise<void>;
     open(): Promise<void>;

@@ -9,9 +9,11 @@ Firefox it is installed for the test from gecko/extension/dist (node gecko/exten
 """
 
 import base64
+import http.server
 import json
 import os
 import subprocess
+import threading
 import time
 import unittest
 
@@ -37,6 +39,29 @@ def wait(check, timeout=15, message="condition"):
             return value
         time.sleep(0.25)
     raise AssertionError(f"timed out waiting for {message}" + (f" ({last})" if last else ""))
+
+
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    """A page with an "ad" image and an ordinary one; remembers what the browser asked for."""
+
+    asked = []
+
+    def do_GET(self):
+        Site.asked.append(self.path)
+        if self.path == "/page.html":
+            body, kind = b'<title>Pagina</title><img id="ad" src="/velo-ad-test.png"><img id="ok" src="/ok.png">', "text/html"
+        else:
+            body, kind = PNG, "image/png"
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
 
 
 class VeloPanelTest(unittest.TestCase):
@@ -126,6 +151,37 @@ class VeloPanelTest(unittest.TestCase):
         button.click()
         wait(lambda: self.m.execute_script("return !SidebarController.isOpen"), message="the sidebar to close")
         self.m.execute_script("document.documentElement.removeAttribute('velo-show')")
+
+
+    def test_3_blocks_what_the_filter_lists_name(self):
+        site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=site.serve_forever, daemon=True).start()
+        try:
+            self.content(self.base + "options.html")
+            # A one-line filter list instead of Ghostery's (read by the background page), then the level
+            # changed in the settings, as a person would: off, then standard.
+            self.m.execute_script("""
+              const env = JSON.parse(localStorage.getItem('veloEnv') || '{}');
+              env.VELO_FILTER_LIST = '/velo-ad-test.png';
+              localStorage.setItem('veloEnv', JSON.stringify(env));
+            """)
+            for level in ("off", "standard"):
+                self.m.find_element(By.CSS_SELECTOR, f"input[name=tracking][value={level}]").click()
+                time.sleep(1)
+            page = f"http://127.0.0.1:{site.server_address[1]}/page.html"
+
+            def blocked():
+                Site.asked.clear()
+                self.m.navigate(page)
+                return self.m.execute_script(
+                    "const ad = document.getElementById('ad'), ok = document.getElementById('ok');"
+                    "return ok.naturalWidth === 1 && ad.complete && ad.naturalWidth === 0;")
+            wait(blocked, 20, "the ad to be blocked")
+            self.assertIn("/ok.png", Site.asked)
+            self.assertNotIn("/velo-ad-test.png", Site.asked)
+        finally:
+            site.shutdown()
+            self.m.set_context(self.m.CONTEXT_CHROME)
 
 
 if __name__ == "__main__":

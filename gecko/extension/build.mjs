@@ -13,7 +13,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 await build({
-  entryPoints: ['panel', 'options', 'background'].map((n) => join(here, 'src', `${n}.ts`)),
+  entryPoints: ['panel', 'options', 'background', 'cosmetics'].map((n) => join(here, 'src', `${n}.ts`)),
   outdir: dist,
   bundle: true,
   format: 'esm',

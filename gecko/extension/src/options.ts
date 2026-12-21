@@ -28,6 +28,7 @@ async function load(): Promise<void> {
   token.placeholder = saved ? tr('Token salvato (scrivine uno nuovo per sostituirlo)') : tr('Incolla qui il token API');
   $('remove').hidden = !saved;
   ai.checked = settings.aiEnabled;
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name=tracking]')) r.checked = r.value === settings.trackingProtection;
 }
 
 $('account').addEventListener('submit', async (e) => {
@@ -52,6 +53,11 @@ $('remove').addEventListener('click', async () => {
 });
 
 ai.addEventListener('change', () => void setSettings({ aiEnabled: ai.checked }));
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name=tracking]')) {
+  r.addEventListener('change', () => {
+    if (r.checked) void setSettings({ trackingProtection: r.value as 'off' | 'standard' | 'strict' });
+  });
+}
 
 translateDom(document.body);
 await load();

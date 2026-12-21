@@ -47,16 +47,26 @@ jobs:
     if: contains(inputs.systems, 'macos')
     runs-on: macos-latest
     steps:
+      - uses: actions/checkout@v7
       - name: Pack the SDK
         run: |
           real=$(cd "$(xcrun --sdk macosx --show-sdk-path)" && pwd -P)
           echo "SDK: $real"
           tar -czf MacOSX.sdk.tar.gz -C "$(dirname "$real")" "$(basename "$real")"
           ls -la MacOSX.sdk.tar.gz
+      # Velo's icon in the macOS asset catalog (Assets.car), which only Xcode's actool compiles.
+      - name: Velo's asset catalog
+        run: |
+          mkdir catalog
+          xcrun actool gecko/branding/velo/appicon/Velo.xcassets --compile catalog --platform macosx \
+            --minimum-deployment-target 11.0 --app-icon AppIcon --output-partial-info-plist catalog/partial.plist
+          ls -la catalog
       - uses: actions/upload-artifact@v7
         with:
           name: macos-sdk
-          path: MacOSX.sdk.tar.gz
+          path: |
+            MacOSX.sdk.tar.gz
+            catalog/Assets.car
           retention-days: 1
 
   build:
@@ -107,6 +117,7 @@ jobs:
         if: startsWith(matrix.name, 'macos')
         run: |
           mkdir sdk && tar xzf MacOSX.sdk.tar.gz -C sdk && rm MacOSX.sdk.tar.gz
+          echo "VELO_ASSETS_CAR=$PWD/catalog/Assets.car" >> "$GITHUB_ENV"
           echo "VELO_MACOS_SDK=$(ls -d "$PWD"/sdk/*.sdk)" >> "$GITHUB_ENV"
           echo "VELO_TARGET=aarch64-apple-darwin" >> "$GITHUB_ENV"
           rustup target add aarch64-apple-darwin
@@ -116,7 +127,10 @@ jobs:
           node-version: 22
       - name: Velo source (branding, shell, extension, patches, prefs)
         working-directory: src
-        run: ../velo/gecko/build/prepare.sh ../velo
+        run: |
+          ../velo/gecko/build/prepare.sh ../velo
+          # macOS: the asset catalog compiled on the Mac (the one of the "unofficial" branding otherwise).
+          if [ -n "${VELO_ASSETS_CAR:-}" ]; then cp "$VELO_ASSETS_CAR" browser/branding/velo/Assets.car; fi
       - name: Build (Linux, and macOS from Linux)
         if: runner.os != 'Windows'
         env:

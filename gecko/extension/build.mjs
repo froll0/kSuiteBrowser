@@ -43,6 +43,6 @@ cpSync(join(pages, 'blocked', 'blocked.css'), join(dist, 'blocked.css'));
 writeFileSync(join(dist, 'blocked.html'), readFileSync(join(pages, 'blocked', 'index.html'), 'utf8').replace('<script src="blocked.js"></script>', '<script type="module" src="blocked.js"></script>'));
 writeFileSync(join(dist, 'search.html'), readFileSync(join(pages, 'search', 'index.html'), 'utf8').replace('<script src="search.js"></script>', '<script type="module" src="search.js"></script>'));
 writeFileSync(join(dist, 'newtab.html'), readFileSync(join(pages, 'newtab', 'index.html'), 'utf8').replace('<script src="newtab.js"></script>', '<script type="module" src="newtab.js"></script>'));
-cpSync(join(repo, 'gecko', 'branding', 'default32.png'), join(dist, 'icon-32.png'));
-cpSync(join(repo, 'gecko', 'branding', 'default64.png'), join(dist, 'icon-64.png'));
+cpSync(join(repo, 'gecko', 'branding', 'velo', 'default32.png'), join(dist, 'icon-32.png'));
+cpSync(join(repo, 'gecko', 'branding', 'velo', 'default64.png'), join(dist, 'icon-64.png'));
 console.log(`Velo extension ${manifest.version} built in ${dist}`);

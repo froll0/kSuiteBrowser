@@ -24,6 +24,9 @@ pref("privacy.query_stripping.enabled.pbmode", true);
 pref("privacy.fingerprintingProtection", true);
 // No title bar of the system: Velo draws the window buttons on its top edge, which also moves the window.
 pref("browser.tabs.inTitlebar", 1);
+// Help links go to Velo's guide and answers, not to Mozilla's support site.
+pref("app.support.baseURL", "https://github.com/froll0/kSuiteBrowser/blob/main/docs/FAQ.md#");
+pref("app.feedback.baseURL", "https://github.com/froll0/kSuiteBrowser/issues");
 // Velo's panel (the sidebar) on the right, as in the Electron Velo; back stays alone on the left edge.
 pref("sidebar.position_start", false);
 // Widevine and the other media components come from Mozilla's server, asked for as the "velo" distribution.

@@ -62,8 +62,15 @@ jobs:
       - name: Build (Linux, macOS)
         if: runner.os != 'Windows'
         env:
-          VELO_JOBS: ${{ runner.os == 'Linux' && '3' || '' }}
+          VELO_JOBS: "3"
         run: velo/gecko/build/mach-build.sh src
+      # 16 GB are not enough for Firefox's biggest files and its main Rust library: a 32 GB page file.
+      - uses: al-cheb/configure-pagefile-action@v1.4
+        if: runner.os == 'Windows'
+        with:
+          minimum-size: 32GB
+          maximum-size: 32GB
+          disk-root: "D:"
       - name: Install MozillaBuild (Windows)
         if: runner.os == 'Windows'
         run: |
@@ -74,6 +81,8 @@ jobs:
       - name: Build (Windows)
         if: runner.os == 'Windows'
         run: |
+          # The workflow's sccache, as a Windows path for configure; 3 jobs, as on Linux, to stay within memory.
+          export VELO_SCCACHE="$(cygpath -m "$SCCACHE_PATH").exe" VELO_JOBS=3
           # MozillaBuild's shell runs a script given by its path: a two-line one that calls mach-build.sh.
           printf '#!/bin/bash\nexec "%s" "%s"\n' "$(cygpath -u "$GITHUB_WORKSPACE/velo/gecko/build/mach-build.sh")" "$(cygpath -u "$GITHUB_WORKSPACE/src")" > /c/velo-build.sh
           cat /c/velo-build.sh

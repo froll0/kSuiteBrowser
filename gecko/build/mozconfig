@@ -14,6 +14,8 @@ ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-velo
 # Compiler cache in CI (sccache with the GitHub Actions cache): later builds reuse what earlier ones compiled.
+# It must be the sccache of the workflow (SCCACHE_PATH, or VELO_SCCACHE as a Windows path): the one Mozilla's
+# bootstrap downloads doesn't write to the Actions cache.
 if [ -n "$SCCACHE_GHA_ENABLED" ]; then
-  ac_add_options --with-ccache=sccache
+  ac_add_options --with-ccache="${VELO_SCCACHE:-${SCCACHE_PATH:-sccache}}"
 fi

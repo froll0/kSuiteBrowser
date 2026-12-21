@@ -64,6 +64,21 @@ declare const browser: {
   sidebarAction: {
     toggle(): Promise<void>;
     open(): Promise<void>;
+    setPanel(details: { panel: string }): Promise<void>;
+  };
+  extension: { inIncognitoContext: boolean };
+  topSites: {
+    get(options: { limit?: number; onePerDomain?: boolean; includeFavicon?: boolean }): Promise<Array<{ url: string; title?: string; favicon?: string }>>;
+  };
+  sessions: {
+    getRecentlyClosed(filter?: { maxResults?: number }): Promise<Array<{ lastModified: number; tab?: { sessionId?: string; url?: string; title?: string; favIconUrl?: string } }>>;
+    restore(sessionId: string): Promise<unknown>;
+  };
+  history: {
+    search(query: { text: string; maxResults?: number; startTime?: number }): Promise<Array<{ url?: string; title?: string; visitCount?: number; lastVisitTime?: number }>>;
+  };
+  bookmarks: {
+    search(query: string): Promise<Array<{ id: string; title: string; url?: string; dateAdded?: number }>>;
   };
   i18n: { getUILanguage(): string };
 };

@@ -54,7 +54,11 @@ export function framedIconSvg(mime: string, body: Uint8Array): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><image href="data:${safeMime};base64,${data}" width="32" height="32" preserveAspectRatio="xMidYMid meet"/></svg>`;
 }
 
-/** URL of a site's icon, served by the browser (cached favicon, or a letter icon). */
+/**
+ * URL of a site's icon, served by the browser (cached favicon, or a letter icon). Velo on Gecko has no
+ * velo: scheme: its pages give their own (globalThis.veloFaviconUrl, see gecko/extension/src/newtab.ts).
+ */
 export function faviconUrl(pageUrl: string): string {
-  return `velo://favicon/?url=${encodeURIComponent(pageUrl)}`;
+  const own = (globalThis as { veloFaviconUrl?: (url: string) => string }).veloFaviconUrl;
+  return own ? own(pageUrl) : `velo://favicon/?url=${encodeURIComponent(pageUrl)}`;
 }

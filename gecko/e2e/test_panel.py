@@ -184,5 +184,33 @@ class VeloPanelTest(unittest.TestCase):
             self.m.set_context(self.m.CONTEXT_CHROME)
 
 
+    def test_4_new_tab_page(self):
+        self.m.set_context(self.m.CONTEXT_CHROME)
+        # The new tab command, as Ctrl+T (it opens the page that replaces Firefox's).
+        before = set(self.m.window_handles)
+        self.m.execute_script("BrowserCommands.openTab()")
+        tab = wait(lambda: (set(self.m.window_handles) - before) and (set(self.m.window_handles) - before).pop(), message="the new tab")
+        self.m.switch_to_window(tab)
+        self.m.set_context(self.m.CONTEXT_CONTENT)
+        try:
+            # Velo's page (from the extension), with the day at a glance from the account of test 1.
+            wait(lambda: "newtab.html" in self.m.get_url(), message="Velo's new tab page")
+            wait(lambda: "3 email da leggere" in self.text(), message="the unread mail on the new tab page")
+            self.assertIn("le tue app", self.text().lower())
+            self.assertTrue(self.m.find_element(By.ID, "greeting").text)
+            search = self.m.find_element(By.ID, "search")
+            search.send_keys("gatti")
+            wait(lambda: self.m.find_element(By.ID, "suggestions").is_displayed(), message="the suggestions")
+            self.assertIn("gatti — Cerca con DuckDuckGo", self.m.find_element(By.ID, "suggestions").text)
+            shots = os.environ.get("VELO_SHOTS")
+            if shots:
+                with open(os.path.join(shots, "newtab.png"), "wb") as f:
+                    f.write(base64.b64decode(self.m.screenshot()))
+        finally:
+            self.m.close()
+            self.m.switch_to_window(self.m.window_handles[0])
+            self.m.set_context(self.m.CONTEXT_CHROME)
+
+
 if __name__ == "__main__":
     unittest.main()

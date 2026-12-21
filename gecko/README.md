@@ -12,7 +12,7 @@ Non teniamo una copia del sorgente di Firefox: a ogni build si scarica il sorgen
 | --- | --- |
 | `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: in `browser/base/content/velo/`, l'interfaccia a schermo pieno (`velo-shell.{js,css}`) e l'avviso di aggiornamento (`velo-update.js`); in `browser/extensions/velo/`, i file di build dell'estensione interna |
 | `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica i file di Velo in `browser.xhtml` e li impacchetta; `0002-velo-extension.patch`, che aggiunge l'estensione interna alla build |
-| `extension/` | L'estensione interna di Velo: il pannello Infomaniak nella barra laterale (Home, IA, kDrive, Mail, Agenda, Download) e le impostazioni dell'account. Riusa il codice di Velo su Electron (`src/api`, `src/shared`, `src/renderer/panel.ts`) tramite un ponte sulle API delle estensioni (`extension/src/bridge.ts`) |
+| `extension/` | L'estensione interna di Velo: il pannello Infomaniak nella barra laterale (Home, IA, kDrive, Mail, Agenda, Download), la nuova scheda (`src/pages/newtab`), il blocco di pubblicità e tracker e le prime impostazioni. Riusa il codice di Velo su Electron (`src/api`, `src/shared`, `src/renderer/panel.ts`) tramite un ponte sulle API delle estensioni (`extension/src/bridge.ts`, e `extension/src/newtab.ts` per la nuova scheda) |
 | `VERSION` | La versione di Velo su Gecko (diventa la preferenza `velo.version` e il tag `gecko-vX.Y.Z`) |
 | `branding/` | Icone di Velo per Linux, Windows e macOS |
 | `build/` | `prepare.sh` (marchio, file, patch, preferenze), `apply-branding.sh`, `velo-prefs.js` (impostazioni predefinite di Velo), `mozconfig` |

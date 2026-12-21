@@ -47,10 +47,12 @@
 
 /* The edges: thin strips that widen while the mouse is on them. */
 .velo-edge { position: fixed; z-index: 30; }
-.velo-edge[data-edge="left"] { left: 0; top: 0; bottom: 0; width: 8px; }
-.velo-edge[data-edge="right"] { right: 0; top: 0; bottom: 0; width: 8px; }
-.velo-edge[data-edge="top"] { left: 0; right: 0; top: 0; height: 8px; }
-.velo-edge[data-edge="bottom"] { left: 0; right: 0; bottom: 0; height: 8px; }
+/* The edges of the page area, not of the window: --velo-l and --velo-r (set by velo-shell.js) leave out
+ * the sidebar when it is open. */
+.velo-edge[data-edge="left"] { left: var(--velo-l, 0px); top: 0; bottom: 0; width: 8px; }
+.velo-edge[data-edge="right"] { right: var(--velo-r, 0px); top: 0; bottom: 0; width: 8px; }
+.velo-edge[data-edge="top"] { left: var(--velo-l, 0px); right: var(--velo-r, 0px); top: 0; height: 8px; }
+.velo-edge[data-edge="bottom"] { left: var(--velo-l, 0px); right: var(--velo-r, 0px); bottom: 0; height: 8px; }
 /* The window has no system title bar: the top edge moves it, as a title bar would. */
 .velo-edge[data-edge="top"] { -moz-window-dragging: drag; }
 .velo-btn, .velo-window { -moz-window-dragging: no-drag; }

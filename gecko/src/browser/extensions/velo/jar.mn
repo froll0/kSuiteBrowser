@@ -1,0 +1,4 @@
+# Built in like Firefox's own add-ons (resource://builtin-addons/velo/), installed at every start.
+
+browser.jar:
+    builtin-addons/velo/ (extension/**)

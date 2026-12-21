@@ -1,0 +1,4 @@
+# Velo's built-in extension: the Infomaniak panel and Velo's own pages. Its files are built from
+# gecko/extension by gecko/build/prepare.sh into the "extension" folder next to this file.
+
+JAR_MANIFESTS += ["jar.mn"]

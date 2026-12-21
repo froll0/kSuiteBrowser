@@ -1,0 +1,17 @@
+/* The cloud panel fills Firefox's sidebar (styles.css is the Electron Velo's, shared). */
+body { background: var(--surface); }
+#panel { display: flex; flex: 1; width: auto; border-radius: 0; box-shadow: none; }
+#panel-tabs .seg { min-width: 0; }
+/* Messages of the panel: a card at the bottom of the sidebar (in Electron the main process drew them). */
+#toast:not([hidden]) {
+  position: fixed; left: 10px; right: 10px; bottom: 10px; width: auto; height: auto; clip-path: none; white-space: normal;
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-radius: var(--r-md); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-pop), 0 0 0 1px var(--border);
+}
+#toast.toast-error svg { color: var(--danger, #e5484d); }
+#toast.toast-success svg { color: var(--success, #30a46c); }
+/* A narrow sidebar: the sections keep only their icons (the names stay for screen readers and tooltips). */
+@media (max-width: 380px) {
+  #panel-tabs .seg { font-size: 0; gap: 0; padding-inline: 0; }
+}

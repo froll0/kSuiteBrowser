@@ -110,6 +110,16 @@ var VeloShell = {
     const edges = el("div", { id: "velo-edges" }, left, right, top, strip("bottom"));
     edges.style.display = "contents";
     doc.getElementById("browser").append(edges);
+    // The edges follow the page area, which shrinks when the sidebar (Velo's panel) opens.
+    const area = doc.getElementById("tabbrowser-tabbox");
+    const place = () => {
+      const r = area.getBoundingClientRect();
+      root.style.setProperty("--velo-l", `${Math.round(r.left)}px`);
+      root.style.setProperty("--velo-r", `${Math.round(window.innerWidth - r.right)}px`);
+    };
+    new ResizeObserver(place).observe(area);
+    window.addEventListener("resize", place);
+    place();
 
     toolbox.addEventListener("mouseleave", hideLater);
     toolbox.addEventListener("focusout", hideLater);

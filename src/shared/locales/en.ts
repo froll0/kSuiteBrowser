@@ -1413,4 +1413,13 @@ export const en: Record<string, string> = {
   'vuole {0}.': 'wants to {0}.',
   'Ricorda per questo sito': 'Remember for this site',
   'aprire {0}': 'open {0}',
+  // Velo on Gecko (gecko/extension)
+  'Salvare la pagina su kDrive non è ancora disponibile in questa versione.': 'Saving the page to kDrive is not available in this version yet.',
+  'Token salvato (scrivine uno nuovo per sostituirlo)': 'Token saved (type a new one to replace it)',
+  'Verifica del token…': 'Checking the token…',
+  'Collegato come {0}.': 'Connected as {0}.',
+  'Token rimosso.': 'Token removed.',
+  'Impostazioni di Velo': 'Velo settings',
+  'Attiva l’assistente IA nel pannello': 'Turn on the AI assistant in the panel',
+  'Per kDrive, Mail, Agenda e l’assistente nel pannello serve un token API personale di Infomaniak. Resta in questo profilo e si usa solo con i server di Infomaniak.': 'kDrive, Mail, Calendar and the assistant in the panel need a personal Infomaniak API token. It stays in this profile and is only used with Infomaniak’s servers.',
 };

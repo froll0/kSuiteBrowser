@@ -4,15 +4,22 @@ import { collectKeys } from '../scripts/i18n-keys.mjs';
 import { en } from '../src/shared/locales/en';
 import { pickLocale, plural, resolveLocale, setLocale, tr } from '../src/shared/i18n';
 
+/** Keys of the Electron Velo (src) and of Velo on Gecko's extension (its sources and static pages). */
+function allKeys(): Map<string, string> {
+  const keys = new Map<string, string>();
+  for (const dir of ['gecko/extension/static', 'gecko/extension/src', 'src']) for (const [k, file] of collectKeys(dir) as Map<string, string>) keys.set(k, file);
+  return keys;
+}
+
 describe('translations', () => {
   it('has an English text for every key used in the sources', () => {
-    const keys = collectKeys('src') as Map<string, string>;
+    const keys = allKeys();
     const missing = [...keys].filter(([k]) => !(k in en)).map(([k, file]) => `${file}: ${JSON.stringify(k)}`);
     expect(missing).toEqual([]);
   });
 
   it('has no leftover texts nobody uses', () => {
-    const keys = collectKeys('src') as Map<string, string>;
+    const keys = allKeys();
     expect(Object.keys(en).filter((k) => !keys.has(k))).toEqual([]);
   });
 

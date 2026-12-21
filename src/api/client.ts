@@ -1,6 +1,8 @@
 import { tr } from '../shared/i18n';
-// Overridable only through the environment, to run the app against a local mock in tests.
-const env = typeof process !== 'undefined' ? process.env : {};
+// Overridable only through the environment, to run the app against a local mock in tests (in Velo on
+// Gecko, whose pages have no process: globalThis.veloEnv, see gecko/extension/src/env.ts).
+const env: Record<string, string | undefined> =
+  typeof process !== 'undefined' ? process.env : ((globalThis as { veloEnv?: Record<string, string> }).veloEnv ?? {});
 export const API_BASE = env.VELO_API_BASE || 'https://api.infomaniak.com';
 export const MAIL_API_BASE = env.VELO_MAIL_API_BASE || 'https://mail.infomaniak.com/api';
 

@@ -5,6 +5,10 @@ set -euo pipefail
 VELO=$(cd "$1" && pwd)
 "$VELO/gecko/build/apply-branding.sh" "$VELO"
 cp -R "$VELO/gecko/src/." .
+# Velo's built-in extension (gecko/extension): built with Node, its files go where jar.mn takes them.
+(cd "$VELO/gecko/extension" && npm ci --no-audit --no-fund && node build.mjs)
+rm -rf browser/extensions/velo/extension
+cp -R "$VELO/gecko/extension/dist" browser/extensions/velo/extension
 for p in "$VELO"/gecko/patches/*.patch; do
   echo "patch: $(basename "$p")"
   patch -p1 --forward --batch < "$p"

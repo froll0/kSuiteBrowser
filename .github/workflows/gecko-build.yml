@@ -94,7 +94,11 @@ jobs:
           echo "VELO_MACOS_SDK=$(ls -d "$PWD"/sdk/*.sdk)" >> "$GITHUB_ENV"
           echo "VELO_TARGET=aarch64-apple-darwin" >> "$GITHUB_ENV"
           rustup target add aarch64-apple-darwin
-      - name: Velo source (branding, shell, patches, prefs)
+      # Node builds Velo's built-in extension (gecko/extension) in prepare.sh.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Velo source (branding, shell, extension, patches, prefs)
         working-directory: src
         run: ../velo/gecko/build/prepare.sh ../velo
       - name: Build (Linux, and macOS from Linux)
@@ -179,13 +183,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: End-to-end checks of the shell
+      - name: End-to-end checks of the shell and the panel
         env:
           VELO_BRANDED: "1"
         run: |
           pip install -q -r gecko/e2e/requirements.txt
           if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -qq xvfb >/dev/null; RUN="xvfb-run -a -s '-screen 0 1280x800x24'"; fi
-          eval $RUN python -m unittest -v gecko/e2e/test_shell.py
+          eval $RUN python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py
       - name: Widevine playback
         working-directory: gecko/drm-check
         env:

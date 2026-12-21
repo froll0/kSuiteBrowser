@@ -10,8 +10,9 @@ Non teniamo una copia del sorgente di Firefox: a ogni build si scarica il sorgen
 
 | Cartella | Cosa contiene |
 | --- | --- |
-| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: in `browser/base/content/velo/`, l'interfaccia a schermo pieno (`velo-shell.{js,css}`) e l'avviso di aggiornamento (`velo-update.js`) |
-| `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica i file di Velo in `browser.xhtml` e li impacchetta |
+| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: in `browser/base/content/velo/`, l'interfaccia a schermo pieno (`velo-shell.{js,css}`) e l'avviso di aggiornamento (`velo-update.js`); in `browser/extensions/velo/`, i file di build dell'estensione interna |
+| `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica i file di Velo in `browser.xhtml` e li impacchetta; `0002-velo-extension.patch`, che aggiunge l'estensione interna alla build |
+| `extension/` | L'estensione interna di Velo: il pannello Infomaniak nella barra laterale (Home, IA, kDrive, Mail, Agenda, Download) e le impostazioni dell'account. Riusa il codice di Velo su Electron (`src/api`, `src/shared`, `src/renderer/panel.ts`) tramite un ponte sulle API delle estensioni (`extension/src/bridge.ts`) |
 | `VERSION` | La versione di Velo su Gecko (diventa la preferenza `velo.version` e il tag `gecko-vX.Y.Z`) |
 | `branding/` | Icone di Velo per Linux, Windows e macOS |
 | `build/` | `prepare.sh` (marchio, file, patch, preferenze), `apply-branding.sh`, `velo-prefs.js` (impostazioni predefinite di Velo), `mozconfig` |
@@ -26,6 +27,20 @@ Regola: il comportamento di Velo sta in `src/`; le patch si limitano a collegarl
 Workflow **«Gecko build»** (a mano dalla scheda Actions; dura ore): compila per Linux x64, Windows x64 e
 macOS arm64, poi su ciascun sistema esegue i test end-to-end e la prova del DRM sull'eseguibile prodotto.
 I pacchetti sono negli artefatti `velo-<sistema>`: archivio per Linux, installer (`-setup.exe`) e zip per Windows, dmg per macOS.
+
+## Estensione interna
+
+Le funzioni di Velo che non toccano il motore stanno in un'estensione inclusa nel browser come quelle di
+Firefox (`resource://builtin-addons/velo/`): non si può disinstallare e non richiede firma. Il pulsante
+di Velo nel dock apre il pannello nella barra laterale, a destra. Il token Infomaniak resta nel profilo.
+
+```sh
+cd gecko/extension && npm ci && node build.mjs     # dist/, che prepare.sh copia nel sorgente
+npx tsc -p .                                       # controllo dei tipi
+```
+
+Per provarla senza compilare Velo, i test la installano in un Firefox ESR (`xpinstall.signatures.required`
+falso, ammesso solo dalle ESR) e la fanno parlare con il server Infomaniak finto di `e2e/mock-infomaniak.cjs`.
 
 ## Aggiornamenti
 
@@ -50,7 +65,7 @@ tar xJf firefox-153.9.0esr.source.tar.xz && cd firefox-153.9.0
 
 ```sh
 pip install -r gecko/e2e/requirements.txt
-VELO_BIN=/percorso/di/velo VELO_BRANDED=1 python -m unittest -v gecko/e2e/test_shell.py
+VELO_BIN=/percorso/di/velo VELO_BRANDED=1 python -m unittest -v gecko/e2e/test_shell.py gecko/e2e/test_panel.py
 cd gecko/drm-check && npm ci && node run.mjs /percorso/di/velo
 ```
 

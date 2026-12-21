@@ -58,6 +58,14 @@
     "newtab": "newtab.html"
   },
   "chrome_settings_overrides": {
-    "homepage": "newtab.html"
+    "homepage": "newtab.html",
+    "search_provider": {
+      "name": "DuckDuckGo",
+      "search_url": "https://duckduckgo.com/?q={searchTerms}",
+      "is_default": true
+    }
+  },
+  "omnibox": {
+    "keyword": "v"
   }
 }

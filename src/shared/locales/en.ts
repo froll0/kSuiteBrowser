@@ -1417,7 +1417,6 @@ export const en: Record<string, string> = {
   'Salvare la pagina su kDrive non è ancora disponibile in questa versione.': 'Saving the page to kDrive is not available in this version yet.',
   'Collegato come {0}.': 'Connected as {0}.',
   'Impostazioni di Velo': 'Velo settings',
-  "Usato dalla casella di ricerca della nuova scheda. Quello della barra degli indirizzi si sceglie nelle impostazioni di Firefox.": "Used by the search box of the new tab page. The address bar’s is chosen in Firefox’s settings.",
   "Per le pagine di Velo: nuova scheda, pannello e impostazioni.": "For Velo’s pages: new tab, panel and settings.",
   "Colore principale": "Accent colour",
   "Fatto.": "Done.",
@@ -1442,4 +1441,7 @@ export const en: Record<string, string> = {
   "Ora è attiva.": "It is on now.",
   "Ora è attiva solo nelle finestre private.": "It is on only in private windows now.",
   "Ora è disattivata.": "It is off now.",
+  "Usato dalla casella di ricerca della nuova scheda. “Velo” cerca insieme in preferiti e cronologia (e, con un account Infomaniak, in file, email, contatti ed eventi) e propone il web.": "Used by the search box of the new tab page. “Velo” searches bookmarks and history together (and, with an Infomaniak account, files, email, contacts and events) and offers the web.",
+  "Ricerca unificata dalla barra degli indirizzi": "Unified search from the address bar",
+  "Scrivi «v», uno spazio e quello che cerchi. Senza «v» la barra cerca con DuckDuckGo; il motore della barra si cambia nelle impostazioni di Firefox.": "Type “v”, a space and what you are looking for. Without “v” the bar searches with DuckDuckGo; the bar’s engine is changed in Firefox’s settings.",
 };

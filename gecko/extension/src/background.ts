@@ -6,11 +6,20 @@
  */
 import './env';
 import { WebExtensionBlocker } from '@ghostery/adblocker-webextension';
+import { tr } from '../../../src/shared/i18n';
 import type { TrackingProtection } from '../../../src/shared/types';
 import { applyPrivacy } from './privacy';
 import { getSettings, onStoreChange } from './store';
 
 browser.browserAction.onClicked.addListener(() => void browser.sidebarAction.toggle());
+
+// "v" and a space in the address bar: the unified search (search.html) with what follows.
+browser.omnibox.setDefaultSuggestion({ description: tr('Cerca nei tuoi dati e sul web') });
+browser.omnibox.onInputEntered.addListener((text, disposition) => {
+  const url = browser.runtime.getURL(`search.html?q=${encodeURIComponent(text.trim())}`);
+  if (disposition === 'currentTab') void browser.tabs.update({ url });
+  else void browser.tabs.create({ url, active: disposition === 'newForegroundTab' });
+});
 
 /** Filter lists are downloaded again after a week. */
 const MAX_CACHE_AGE_MS = 7 * 24 * 3600 * 1000;

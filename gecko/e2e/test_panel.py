@@ -202,7 +202,7 @@ class VeloPanelTest(unittest.TestCase):
             search = self.m.find_element(By.ID, "search")
             search.send_keys("gatti")
             wait(lambda: self.m.find_element(By.ID, "suggestions").is_displayed(), message="the suggestions")
-            self.assertIn("gatti — Cerca con DuckDuckGo", self.m.find_element(By.ID, "suggestions").text)
+            self.assertIn("gatti — Cerca nei tuoi dati e sul web", self.m.find_element(By.ID, "suggestions").text)
             shots = os.environ.get("VELO_SHOTS")
             if shots:
                 with open(os.path.join(shots, "newtab.png"), "wb") as f:
@@ -231,6 +231,37 @@ class VeloPanelTest(unittest.TestCase):
             self.m.find_element(By.XPATH, "//input[@id='set-blockThirdPartyCookies']/..").click()
             self.m.find_element(By.CSS_SELECTOR, "input[name=fingerprint][value=standard]").click()
             wait(lambda: pref("privacy.resistFingerprinting") is False and pref("network.cookie.cookieBehavior") == 1, message="the defaults back")
+        finally:
+            self.m.set_context(self.m.CONTEXT_CHROME)
+
+    def test_6_duckduckgo_is_the_address_bar_engine(self):
+        self.m.set_context(self.m.CONTEXT_CHROME)
+        name = self.m.execute_async_script("""
+          const [resolve] = arguments;
+          const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
+          SearchService.promiseInitialized.then(() => resolve(SearchService.defaultEngine.name), e => resolve(String(e)));
+        """)
+        self.assertEqual(name, "DuckDuckGo")
+
+    def test_7_unified_search(self):
+        # From the address bar: "v", a space and the words.
+        self.m.set_context(self.m.CONTEXT_CHROME)
+        self.m.execute_script("gURLBar.focus(); gURLBar.select();")
+        urlbar = self.m.find_element(By.ID, "urlbar-input")
+        urlbar.send_keys("v preventivo")
+        wait(lambda: self.m.execute_script("return gURLBar.view.isOpen"), message="the address bar results")
+        urlbar.send_keys("\ue007")
+        wait(lambda: "search.html?q=preventivo" in self.m.execute_script("return gBrowser.currentURI.spec"), message="the unified search page")
+        self.m.set_context(self.m.CONTEXT_CONTENT)
+        try:
+            # kDrive files and mail from the account of test 1 (the mock), with the way on to the web.
+            wait(lambda: "Preventivo sito.pdf" in self.text(), message="the kDrive file in the results")
+            wait(lambda: "Preventivo per il sito nuovo" in self.text(), message="the mail in the results")
+            self.assertIn("DuckDuckGo", self.text())
+            shots = os.environ.get("VELO_SHOTS")
+            if shots:
+                with open(os.path.join(shots, "search.png"), "wb") as f:
+                    f.write(base64.b64decode(self.m.screenshot()))
         finally:
             self.m.set_context(self.m.CONTEXT_CHROME)
 

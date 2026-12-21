@@ -50,5 +50,11 @@ onStoreChange(({ settings, token }) => {
   if (token || settings) void panel.render();
 });
 
-const view = new URLSearchParams(location.search).get('view');
-await panel.show(view === 'assistant' || view === 'drive' || view === 'mail' || view === 'calendar' || view === 'downloads' ? view : 'home');
+// Opened on a section (from the new tab page or the unified search): once, then the sidebar goes back
+// to the plain panel, so the dock's button opens the home again.
+const params = new URLSearchParams(location.search);
+if (params.size) void browser.sidebarAction.setPanel({ panel: null });
+const view = params.get('view');
+const to = params.get('to');
+if (to !== null) panel.compose({ to, subject: '', body: '' });
+else await panel.show(view === 'assistant' || view === 'drive' || view === 'mail' || view === 'calendar' || view === 'downloads' ? view : 'home');

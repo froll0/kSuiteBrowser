@@ -6,12 +6,14 @@
 import { listAiModels, listAiProducts, pickDefaultModel, streamChat } from '../../../src/api/ai';
 import { InfomaniakApiError, InfomaniakClient } from '../../../src/api/client';
 import * as calendar from '../../../src/api/calendar';
+import { listContacts, type Contact } from '../../../src/api/contacts';
 import * as drive from '../../../src/api/drive';
 import * as mail from '../../../src/api/mail';
 import { getProfile } from '../../../src/api/profile';
 import { SYSTEM_PROMPT, quoted } from '../../../src/shared/ai-prompts';
 import { tr } from '../../../src/shared/i18n';
-import type { AiEvent, AiMessage, AiStatus, DriveFile, Profile } from '../../../src/shared/types';
+import { matchesAll } from '../../../src/shared/search-match';
+import type { AiEvent, AiMessage, AiStatus, CalendarEvent, DriveFile, Profile } from '../../../src/shared/types';
 import { getSettings, getToken, onStoreChange, tokenStatus } from './store';
 
 const PAGE_TEXT_LIMIT = 15_000;
@@ -20,6 +22,8 @@ let profileCache: Profile | null = null;
 let driveIdCache: number | null = null;
 let aiTarget: { productId: number; model: string } | null = null;
 onStoreChange(() => {
+  contactsCache = null;
+  eventsCache = null;
   profileCache = null;
   driveIdCache = null;
   aiTarget = null;
@@ -103,6 +107,35 @@ export async function upcomingEvents(days = 7) {
 
 export async function createEvent(event: Parameters<typeof calendar.createEvent>[1]): Promise<void> {
   await calendar.createEvent(await client(), event, await timezone());
+}
+
+// ---------- Unified search (as src/main/services.ts) ----------
+
+const CACHE_MS = 5 * 60_000;
+let contactsCache: { at: number; list: Contact[] } | null = null;
+let eventsCache: { at: number; list: CalendarEvent[] } | null = null;
+
+export async function searchMail(query: string) {
+  return mail.searchMail(await client(), query);
+}
+
+export async function searchContacts(query: string): Promise<Contact[]> {
+  if (!contactsCache || Date.now() - contactsCache.at > CACHE_MS) contactsCache = { at: Date.now(), list: await listContacts(await client()) };
+  return contactsCache.list.filter((c) => matchesAll(query, c.name, ...c.emails)).slice(0, 8);
+}
+
+/** Events from a month ago to six months ahead whose title or place match; upcoming ones first. */
+export async function searchEvents(query: string): Promise<CalendarEvent[]> {
+  if (!eventsCache || Date.now() - eventsCache.at > CACHE_MS) {
+    const from = new Date(Date.now() - 30 * 86_400_000);
+    const to = new Date(Date.now() + 182 * 86_400_000);
+    eventsCache = { at: Date.now(), list: await calendar.upcomingEvents(await client(), from, to, await timezone()) };
+  }
+  const now = Date.now();
+  const hits = eventsCache.list.filter((e) => matchesAll(query, e.title, e.location));
+  const upcoming = hits.filter((e) => Date.parse(e.end) >= now);
+  const past = hits.filter((e) => Date.parse(e.end) < now).reverse();
+  return [...upcoming, ...past].slice(0, 8);
 }
 
 // ---------- AI assistant ----------

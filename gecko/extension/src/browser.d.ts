@@ -38,6 +38,7 @@ declare const browser: {
   tabs: {
     create(props: { url?: string; active?: boolean }): Promise<VeloTab>;
     get(tabId: number): Promise<VeloTab>;
+    update(props: { url?: string }): Promise<VeloTab>;
     query(q: { active?: boolean; currentWindow?: boolean; lastFocusedWindow?: boolean }): Promise<VeloTab[]>;
     executeScript(tabId: number, details: { code: string }): Promise<unknown[]>;
     onActivated: { addListener(fn: (info: { tabId: number; windowId: number }) => void): void };
@@ -71,9 +72,13 @@ declare const browser: {
   sidebarAction: {
     toggle(): Promise<void>;
     open(): Promise<void>;
-    setPanel(details: { panel: string }): Promise<void>;
+    setPanel(details: { panel: string | null }): Promise<void>;
   };
   extension: { inIncognitoContext: boolean };
+  omnibox: {
+    setDefaultSuggestion(suggestion: { description: string }): void;
+    onInputEntered: { addListener(fn: (text: string, disposition: 'currentTab' | 'newForegroundTab' | 'newBackgroundTab') => void): void };
+  };
   privacy: {
     network: Record<'httpsOnlyMode' | 'webRTCIPHandlingPolicy', VeloSetting>;
     websites: Record<'cookieConfig' | 'resistFingerprinting', VeloSetting>;

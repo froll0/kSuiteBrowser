@@ -8,9 +8,10 @@ import { INTERNAL } from '../../../src/shared/ipc';
 import { buildSuggestions, type HistorySummary } from '../../../src/shared/suggest';
 import { letterIconSvg } from '../../../src/shared/top-sites';
 import { MAX_NEWTAB_SHORTCUTS, shortcutList, shortcutUrl } from '../../../src/shared/settings-schema';
-import type { Bookmark, NewTabData, NewTabToday, Settings, TopSite } from '../../../src/shared/types';
+import type { Bookmark, NewTabData, NewTabToday, TopSite } from '../../../src/shared/types';
 import * as cloud from './cloud';
-import { getSettings, onStoreChange, setSettings, tokenStatus } from './store';
+import { followVeloLinks, installInternal, openPanel, veloUrl } from './pages';
+import { getSettings, setSettings, tokenStatus } from './store';
 
 const isPrivate = browser.extension.inIncognitoContext;
 
@@ -129,27 +130,19 @@ async function suggest(input: string) {
       .slice(0, 20)
       .map((b) => ({ id: b.id, title: b.title, url: b.url!, folder: 'other', createdAt: b.dateAdded ?? 0 }) as Bookmark);
   }
-  // The unified search (velo://search in the Electron Velo) is not on Gecko yet: the web engine instead.
-  return buildSuggestions(text, s.searchEngine === 'velo' ? s.webSearchEngine : s.searchEngine, history, bookmarks);
+  // "Velo" (the unified search) opens the extension's search page.
+  return buildSuggestions(text, s.searchEngine, history, bookmarks).map((x) => ({ ...x, url: veloUrl(x.url) }));
 }
 
-/** Opens Velo's panel in the sidebar on a section. Called while the click still counts. */
-function openPanel(view: unknown): void {
-  if (view !== 'mail' && view !== 'calendar') return;
-  void browser.sidebarAction.setPanel({ panel: browser.runtime.getURL(`panel.html?view=${view}`) });
-  void browser.sidebarAction.open();
-}
-
-const settingsListeners = new Set<(s: Settings) => void>();
-onStoreChange(() => void getSettings().then((s) => settingsListeners.forEach((fn) => fn(s))));
-
-const handlers: Record<string, (...args: never[]) => unknown> = {
+const handlers = {
   [INTERNAL.settingsGet]: getSettings,
   [INTERNAL.newtabData]: data,
   [INTERNAL.newtabHide]: hide,
   [INTERNAL.newtabSaveShortcut]: saveShortcut,
   [INTERNAL.newtabToday]: today,
-  [INTERNAL.newtabOpenPanel]: openPanel,
+  [INTERNAL.newtabOpenPanel]: (view: unknown) => {
+    if (view === 'mail' || view === 'calendar') openPanel({ view });
+  },
   [INTERNAL.newtabReopen]: (index: number) => {
     const entry = closed[Number(index)];
     if (entry) void browser.sessions.restore(entry.sessionId);
@@ -158,26 +151,7 @@ const handlers: Record<string, (...args: never[]) => unknown> = {
   [INTERNAL.newtabSuggest]: suggest,
 };
 
-const none = () => () => undefined;
-window.veloInternal = {
-  invoke(channel: string, ...args: unknown[]) {
-    const handler = handlers[channel];
-    if (!handler) return Promise.reject(new Error(`Velo: ${channel} is not available here`));
-    try {
-      // Synchronously up to the first await: the click that asked still counts (opening the sidebar).
-      return Promise.resolve((handler as (...a: unknown[]) => unknown)(...args));
-    } catch (err) {
-      return Promise.reject(err);
-    }
-  },
-  onSettings(fn) {
-    settingsListeners.add(fn);
-    return () => settingsListeners.delete(fn);
-  },
-  onBookmarks: none,
-  onUpdate: none,
-  onAi: none,
-  onSync: none,
-};
+installInternal(handlers);
+followVeloLinks();
 
 await import('../../../src/pages/newtab/newtab');

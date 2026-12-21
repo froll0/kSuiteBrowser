@@ -13,7 +13,7 @@ import { ACCENT_PRESETS, applyTokens, isDark, tokens } from '../../../src/shared
 import { h } from '../../../src/renderer/dom';
 import { hydrateIcons, logoMark } from '../../../src/renderer/icons';
 import { tr, translateDom } from '../../../src/shared/i18n';
-import { WEB_SEARCH_ENGINES } from '../../../src/shared/url';
+import { SEARCH_ENGINES, WEB_SEARCH_ENGINES } from '../../../src/shared/url';
 import type { Settings } from '../../../src/shared/types';
 import * as cloud from './cloud';
 import { getSettings, onStoreChange, setSettings, setToken, tokenStatus } from './store';
@@ -102,11 +102,16 @@ function check(key: 'newTabShowGreeting' | 'newTabShowApps' | 'showTopSites' | '
 // ---------- Sections ----------
 
 function generalSection(): HTMLElement {
-  const engine = h('select', { 'aria-label': tr('Motore di ricerca') },
+  const engine = h('select', { 'aria-label': tr('Motore di ricerca'), id: 'search-engine' },
+    ...Object.entries(SEARCH_ENGINES).map(([id, e]) => h('option', { value: id, selected: settings.searchEngine === id }, e.name)));
+  engine.addEventListener('change', () => void update({ searchEngine: engine.value as Settings['searchEngine'] }));
+  const web = h('select', { 'aria-label': tr('Motore per il web') },
     ...Object.entries(WEB_SEARCH_ENGINES).map(([id, e]) => h('option', { value: id, selected: settings.webSearchEngine === id }, e.name)));
-  engine.addEventListener('change', () => void update({ webSearchEngine: engine.value as Settings['webSearchEngine'] }));
+  web.addEventListener('change', () => void update({ webSearchEngine: web.value as Settings['webSearchEngine'] }));
   return section('general', tr('Generale'),
-    row(tr('Motore di ricerca'), tr('Usato dalla casella di ricerca della nuova scheda. Quello della barra degli indirizzi si sceglie nelle impostazioni di Firefox.'), engine),
+    row(tr('Motore di ricerca'), tr('Usato dalla casella di ricerca della nuova scheda. “Velo” cerca insieme in preferiti e cronologia (e, con un account Infomaniak, in file, email, contatti ed eventi) e propone il web.'), engine),
+    row(tr('Motore per il web'), tr('Usato dalla ricerca unificata per i risultati sul web.'), web),
+    row(tr('Ricerca unificata dalla barra degli indirizzi'), tr('Scrivi «v», uno spazio e quello che cerchi. Senza «v» la barra cerca con DuckDuckGo; il motore della barra si cambia nelle impostazioni di Firefox.'), null),
     h('div', { class: 'row stack', 'data-search': tr('nuova scheda sfondo saluto app siti scorciatoie chiuse recenti') },
       h('div', { class: 'title' }, tr('Pagina nuova scheda')),
       h('div', { class: 'newtab-options' },

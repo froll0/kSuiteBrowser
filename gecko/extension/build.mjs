@@ -13,7 +13,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 await build({
-  entryPoints: ['panel', 'settings', 'background', 'cosmetics', 'newtab'].map((n) => join(here, 'src', `${n}.ts`)),
+  entryPoints: ['panel', 'settings', 'background', 'cosmetics', 'newtab', 'search'].map((n) => join(here, 'src', `${n}.ts`)),
   outdir: dist,
   bundle: true,
   format: 'esm',
@@ -33,11 +33,13 @@ cpSync(join(here, 'static'), dist, { recursive: true });
 cpSync(join(repo, 'src', 'renderer', 'styles.css'), join(dist, 'styles.css'));
 cpSync(join(repo, 'src', 'renderer', 'fonts'), join(dist, 'fonts'), { recursive: true });
 // The Electron Velo's new tab page: its fonts come from velo://assets there, from the extension here;
-// its script is a module (top-level await in src/newtab.ts).
+// its script is a module (top-level await in src/newtab.ts). The same for the unified search.
 const pages = join(repo, 'src', 'pages');
 writeFileSync(join(dist, 'page.css'), readFileSync(join(pages, 'shared', 'page.css'), 'utf8').replaceAll('velo://assets/fonts/', 'fonts/'));
 cpSync(join(pages, 'newtab', 'newtab.css'), join(dist, 'newtab.css'));
 cpSync(join(pages, 'settings', 'settings.css'), join(dist, 'settings.css'));
+cpSync(join(pages, 'search', 'search.css'), join(dist, 'search.css'));
+writeFileSync(join(dist, 'search.html'), readFileSync(join(pages, 'search', 'index.html'), 'utf8').replace('<script src="search.js"></script>', '<script type="module" src="search.js"></script>'));
 writeFileSync(join(dist, 'newtab.html'), readFileSync(join(pages, 'newtab', 'index.html'), 'utf8').replace('<script src="newtab.js"></script>', '<script type="module" src="newtab.js"></script>'));
 cpSync(join(repo, 'gecko', 'branding', 'default32.png'), join(dist, 'icon-32.png'));
 cpSync(join(repo, 'gecko', 'branding', 'default64.png'), join(dist, 'icon-64.png'));

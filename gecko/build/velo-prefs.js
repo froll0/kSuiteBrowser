@@ -73,3 +73,9 @@ pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false
 pref("network.prefetch-next", false);
 pref("browser.places.speculativeConnect.enabled", false);
 pref("browser.urlbar.speculativeConnect.enabled", false);
+
+// Firefox-only entry points: "Report broken site" sends to Mozilla's webcompat service, the UI tour
+// loads mozilla.org, smart tab groups download Mozilla's AI models.
+pref("ui.new-webcompat-reporter.enabled", false);
+pref("browser.uitour.enabled", false);
+pref("browser.tabs.groups.smart.enabled", false);

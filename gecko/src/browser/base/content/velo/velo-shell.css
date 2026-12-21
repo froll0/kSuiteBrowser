@@ -119,3 +119,6 @@
 @media (prefers-reduced-motion: reduce) {
   #navigator-toolbox, .velo-btn, .velo-window, .velo-edge::after { transition: none; }
 }
+
+/* Firefox View is Firefox's, not Velo's. */
+#firefox-view-button { display: none !important; }

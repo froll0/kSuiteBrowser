@@ -23,6 +23,8 @@ var VeloShell = {
     if (root.getAttribute("windowtype") !== "navigator:browser" || doc.getElementById("velo-edges")) {
       return;
     }
+    // The macOS native menu bar ignores CSS: hidden is what removes "Switch to this device" (a mozilla.org page).
+    doc.getElementById("helpSwitchDevice")?.setAttribute("hidden", "true");
     // Tests only: keeps one edge open (bottom, left, right, top, search, menu).
     const forced = Services.env.get("VELO_SHOW");
     const lang = Services.locale.appLocaleAsBCP47.split("-")[0];

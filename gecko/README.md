@@ -14,6 +14,7 @@ Non teniamo una copia del sorgente di Firefox: a ogni build si scarica il sorgen
 | `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica i file di Velo in `browser.xhtml` e li impacchetta; `0002-velo-extension.patch`, che aggiunge l'estensione interna alla build |
 | `extension/` | L'estensione interna di Velo: il pannello Infomaniak nella barra laterale (Home, IA, kDrive, Mail, Agenda, Download), la nuova scheda (`src/pages/newtab`), il blocco di pubblicità e tracker, le impostazioni di Velo (con le scelte di privacy applicate a Firefox) e la ricerca unificata (`src/pages/search`, dalla barra degli indirizzi con «v» e uno spazio). Rende DuckDuckGo il motore della barra degli indirizzi. Riusa il codice di Velo su Electron (`src/api`, `src/shared`, `src/renderer/panel.ts`) tramite un ponte sulle API delle estensioni (`extension/src/bridge.ts`; `extension/src/pages.ts`, `newtab.ts` e `search.ts` per le pagine di `src/pages`) |
 | `VERSION` | La versione di Velo su Gecko (diventa la preferenza `velo.version` e il tag `gecko-vX.Y.Z`) |
+| `NOTES.md` | Le novità della prossima versione: finiscono nelle note della release |
 | `branding/` | Icone di Velo per Linux, Windows e macOS |
 | `build/` | `prepare.sh` (marchio, file, patch, preferenze), `apply-branding.sh`, `velo-prefs.js` (impostazioni predefinite di Velo), `mozconfig` |
 | `e2e/` | Test end-to-end sull'eseguibile, tramite Marionette (l'automazione di Firefox) |

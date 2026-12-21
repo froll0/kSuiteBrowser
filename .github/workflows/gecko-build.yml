@@ -360,6 +360,8 @@ jobs:
           if [ "$CHANNEL" = stable ]; then KIND=""; FLAGS=(--latest); else KIND=", anteprima"; FLAGS=(--prerelease --latest=false); fi
           printf 'Velo %s su Gecko (Firefox ESR %s)%s.\n\nPacchetti: Linux x64 (.tar.xz); Windows x64 (installer -setup.exe, oppure .zip), %s; macOS Apple Silicon (.dmg), %s.\n\nDal Velo su Electron: Impostazioni › Passa a Velo su Gecko, poi installa questa versione; al primo avvio porta con sé preferiti, cronologia, impostazioni, password e account.\n' \
             "$V" "${{ inputs.firefox }}" "$KIND" "$SIGNED_WIN" "$SIGNED_MAC" > notes.md
+          # What changed in this version (gecko/NOTES.md, rewritten for each release).
+          if [ -s gecko/NOTES.md ]; then printf '\n' >> notes.md; cat gecko/NOTES.md >> notes.md; fi
           cat notes.md
           gh release create "$TAG" pkg/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Velo $V$([ "$CHANNEL" = stable ] || echo ' (Gecko, anteprima)')" --notes-file notes.md "${FLAGS[@]}"

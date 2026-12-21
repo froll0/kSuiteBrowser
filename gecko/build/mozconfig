@@ -9,9 +9,6 @@ ac_add_options --disable-tests
 ac_add_options --with-branding=browser/branding/velo
 ac_add_options --with-app-name=velo
 ac_add_options --with-app-basename=Velo
-# Profiles in Velo/Gecko under the system's app data (~/Library/Application Support on macOS, %APPDATA% on
-# Windows; lower case on Linux): next to the Electron Velo's data, which lives in the Velo folder itself.
-ac_add_options MOZ_APP_PROFILE="Velo/Gecko"
 # Mozilla's crash reports and updates are not ours: Velo will have its own.
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater

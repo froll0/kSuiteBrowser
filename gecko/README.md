@@ -52,7 +52,7 @@ Velo su Gecko, `src/main/gecko-handoff.ts`), nel file `gecko-handoff.json`: toke
 carte, che Velo su Gecko importa e cancella. Le chiavi dei codici a due fattori, che Firefox non gestisce,
 restano nell'estensione. Una sola volta: stato nella preferenza `velo.migration.state`.
 
-Velo su Gecko tiene i suoi profili in `Velo/Gecko` (`MOZ_APP_PROFILE` nel mozconfig), accanto ai dati del
+Velo su Gecko tiene i suoi profili in `Velo/Gecko` (`MOZ_APP_PROFILE`, patch `0003-velo-profile-folder.patch`), accanto ai dati del
 Velo su Electron.
 
 ## Aggiornamenti

@@ -71,7 +71,7 @@ class VeloMigrationTest(unittest.TestCase):
         cls.folder = tempfile.mkdtemp(prefix="velo-electron-")
         electron_profile(cls.folder)
         os.environ["VELO_ELECTRON_PROFILE"] = cls.folder
-        cls.m = Marionette(bin=BIN, prefs={"browser.shell.checkDefaultBrowser": False, "xpinstall.signatures.required": False}, startup_timeout=120)
+        cls.m = Marionette(bin=BIN, prefs={"browser.shell.checkDefaultBrowser": False, "xpinstall.signatures.required": False}, startup_timeout=120, gecko_log=os.path.join(tempfile.gettempdir(), "velo-gecko-migration.log"))
         cls.m.start_session()
         if not BRANDED:
             Addons(cls.m).install(os.path.join(REPO, "gecko", "extension", "dist"), temp=True)

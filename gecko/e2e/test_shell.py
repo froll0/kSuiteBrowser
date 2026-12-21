@@ -8,6 +8,7 @@ Environment: VELO_BIN = the velo (or firefox) executable to test; VELO_BRANDED=1
 """
 
 import os
+import tempfile
 import time
 import unittest
 
@@ -36,6 +37,7 @@ class VeloShellTest(unittest.TestCase):
             bin=BIN,
             prefs={"ui.prefersReducedMotion": 1, "browser.shell.checkDefaultBrowser": False},
             startup_timeout=120,
+            gecko_log=os.path.join(tempfile.gettempdir(), "velo-gecko-shell.log"),
         )
         cls.m.start_session()
         cls.m.set_context(cls.m.CONTEXT_CHROME)
@@ -166,9 +168,13 @@ class VeloShellTest(unittest.TestCase):
         if not BRANDED:
             self.skipTest("official Firefox")
         self.assertEqual(self.chrome("return Services.appinfo.name"), "Velo")
-        # Profiles in Velo/Gecko, next to the Electron Velo's data in the Velo folder (mozconfig).
-        root = self.chrome("return Services.dirsvc.get('DefProfRt', Ci.nsIFile).path").replace("\\", "/").lower()
-        self.assertTrue(root.endswith("velo/gecko/profiles") or root.endswith("velo/gecko"), root)
+        # Profiles in Velo/Gecko, next to the Electron Velo's data in the Velo folder (patch 0003). Read from
+        # application.ini: Marionette moves the app data folder elsewhere, so the real path can't be seen.
+        ini = self.m.execute_async_script("""
+          const [resolve] = arguments;
+          IOUtils.readUTF8(PathUtils.join(Services.dirsvc.get('GreD', Ci.nsIFile).path, 'application.ini')).then(resolve, e => resolve(String(e)));
+        """)
+        self.assertIn("Profile=Velo/Gecko", ini)
         self.assertRegex(self.chrome("return Services.prefs.getDefaultBranch('').getStringPref('velo.version')"), r"^\d+\.\d+\.\d+$")
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('browser.aboutwelcome.enabled')"))
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('datareporting.healthreport.uploadEnabled')"))

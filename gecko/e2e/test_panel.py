@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import threading
+import tempfile
 import time
 import unittest
 
@@ -77,6 +78,7 @@ class VeloPanelTest(unittest.TestCase):
             bin=BIN,
             prefs={"browser.shell.checkDefaultBrowser": False, "xpinstall.signatures.required": False, "intl.locale.requested": "it"},
             startup_timeout=120,
+            gecko_log=os.path.join(tempfile.gettempdir(), "velo-gecko-panel.log"),
         )
         cls.m.start_session()
         if not BRANDED:
@@ -196,6 +198,8 @@ class VeloPanelTest(unittest.TestCase):
         try:
             # Velo's page (from the extension), with the day at a glance from the account of test 1.
             wait(lambda: "newtab.html" in self.m.get_url(), message="Velo's new tab page")
+            # Firefox prepares a new tab at startup, before test 1 pointed Velo's pages to the mock: load it again.
+            self.m.refresh()
             wait(lambda: "3 email da leggere" in self.text(), message="the unread mail on the new tab page")
             self.assertIn("le tue app", self.text().lower())
             self.assertTrue(self.m.find_element(By.ID, "greeting").text)

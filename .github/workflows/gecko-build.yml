@@ -4,6 +4,8 @@
 # macOS is cross-compiled on Linux, as Mozilla does (the 3-core macOS runners need more than the 6-hour limit),
 # with the macOS SDK taken from a macOS runner's Xcode; its tests run on a Mac.
 # The compiler cache (sccache in the Actions cache) makes later runs faster.
+# With "release", a run whose tests all pass publishes the packages as the pre-release gecko-vX.Y.Z
+# (X.Y.Z from gecko/VERSION): the Electron Velo's updater skips pre-releases, Velo's update notice reads them.
 name: Gecko build
 
 on:
@@ -15,6 +17,10 @@ on:
       systems:
         description: Systems to build (JSON list)
         default: '["linux-x64", "windows-x64", "macos-arm64"]'
+      release:
+        description: Publish gecko-v<gecko/VERSION> once every test passes (Velo's update notice offers it)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -204,3 +210,33 @@ jobs:
             gecko/drm-check/drm-*
             shots/
           if-no-files-found: ignore
+
+  release:
+    name: Release
+    needs: test
+    if: inputs.release && needs.test.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: velo-*
+          path: pkg
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYSTEMS: ${{ inputs.systems }}
+        run: |
+          V=$(tr -d '[:space:]' < gecko/VERSION)
+          TAG="gecko-v$V"
+          ls -la pkg
+          [ "$(ls pkg | wc -l)" -eq "$(echo "$SYSTEMS" | jq length)" ] || { echo "missing packages"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists: raise gecko/VERSION"; exit 1
+          fi
+          printf 'Velo %s su Gecko (Firefox ESR %s), anteprima.\n\nPacchetti: Linux x64 (.tar.xz), Windows x64 (.zip), macOS Apple Silicon (.dmg). Non ancora firmati.\n' "$V" "${{ inputs.firefox }}" > notes.md
+          gh release create "$TAG" pkg/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Velo $V (Gecko, anteprima)" --notes-file notes.md --prerelease --latest=false

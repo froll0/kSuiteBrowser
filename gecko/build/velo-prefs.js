@@ -18,3 +18,6 @@ pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.tabs.inTitlebar", 1);
 // Widevine and the other media components come from Mozilla's server, asked for as the "velo" distribution.
 pref("media.gmp-manager.url", "https://aus5.mozilla.org/update/3/GMP/%VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/velo/1.0/update.xml");
+// Update notice (velo-update.js): Velo's releases on GitHub, checked once a day; nothing installs by itself.
+pref("velo.update.enabled", true);
+pref("velo.update.url", "https://api.github.com/repos/froll0/kSuiteBrowser/releases?per_page=30");

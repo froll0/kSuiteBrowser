@@ -10,5 +10,7 @@ for p in "$VELO"/gecko/patches/*.patch; do
   patch -p1 --forward --batch < "$p"
 done
 cat "$VELO/gecko/build/velo-prefs.js" >> browser/branding/velo/pref/firefox-branding.js
+# Velo's own version (gecko/VERSION), compared by the update notice with the release tags gecko-vX.Y.Z.
+echo "pref(\"velo.version\", \"$(tr -d '[:space:]' < "$VELO/gecko/VERSION")\");" >> browser/branding/velo/pref/firefox-branding.js
 cp "$VELO/gecko/build/mozconfig" mozconfig
 echo "Velo source ready"

@@ -32,6 +32,12 @@ var VeloShell = {
     // The address bar stays inside the dock: Firefox's "breakout" (the field lifting over the page)
     // measures its place from the top bar, which is no longer there.
     gURLBar.incrementBreakoutBlockerCount();
+    // Firefox's notification bars (the window's and each tab's: updates, DRM, pages that ask something)
+    // live in a toolbar of the toolbox: out of the hidden dock, above the page, so they show.
+    const notifications = doc.getElementById("notifications-toolbar");
+    if (notifications && toolbox.contains(notifications)) {
+      doc.getElementById("browser").before(notifications);
+    }
 
     const el = (tag, attrs = {}, ...kids) => {
       const e = doc.createElementNS("http://www.w3.org/1999/xhtml", tag);

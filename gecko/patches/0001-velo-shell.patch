@@ -9,23 +9,25 @@ diff -ru a/browser/base/content/browser.xhtml b/browser/base/content/browser.xht
  
    <link rel="stylesheet" href="chrome://browser/skin/controlcenter/panel.css" />
    <link
-@@ -102,6 +103,7 @@
+@@ -102,6 +103,8 @@
  
    <script src="chrome://browser/content/global-scripts.js"></script>
    <script src="chrome://browser/content/browser-main.js"></script>
 +  <script src="chrome://browser/content/velo/velo-shell.js"></script>
++  <script src="chrome://browser/content/velo/velo-update.js"></script>
  </head>
  <html:body xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
  # All sets except for popupsets (commands, keys, and stringbundles)
 diff -ru a/browser/base/jar.mn b/browser/base/jar.mn
 --- a/browser/base/jar.mn
 +++ b/browser/base/jar.mn
-@@ -34,6 +34,8 @@
+@@ -34,6 +34,9 @@
          content/browser/browser.js                    (content/browser.js)
  *       content/browser/browser.xhtml                 (content/browser.xhtml)
          content/browser/browser-a11yUtils.js          (content/browser-a11yUtils.js)
 +        content/browser/velo/velo-shell.css           (content/velo/velo-shell.css)
 +        content/browser/velo/velo-shell.js            (content/velo/velo-shell.js)
++        content/browser/velo/velo-update.js           (content/velo/velo-update.js)
          content/browser/browser-addons.js             (content/browser-addons.js)
          content/browser/browser-captivePortal.js      (content/browser-captivePortal.js)
          content/browser/browser-commands.js           (content/browser-commands.js)

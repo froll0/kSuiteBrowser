@@ -10,8 +10,9 @@ Non teniamo una copia del sorgente di Firefox: a ogni build si scarica il sorgen
 
 | Cartella | Cosa contiene |
 | --- | --- |
-| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: l'interfaccia a schermo pieno, `browser/base/content/velo/velo-shell.{js,css}` |
-| `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica l'interfaccia in `browser.xhtml` e la impacchetta |
+| `src/` | File nuovi di Velo, copiati nel sorgente alla stessa posizione. Oggi: in `browser/base/content/velo/`, l'interfaccia a schermo pieno (`velo-shell.{js,css}`) e l'avviso di aggiornamento (`velo-update.js`) |
+| `patches/` | Modifiche ai file di Firefox, il più piccole possibile (si riapplicano a ogni nuova ESR). Oggi: `0001-velo-shell.patch`, che carica i file di Velo in `browser.xhtml` e li impacchetta |
+| `VERSION` | La versione di Velo su Gecko (diventa la preferenza `velo.version` e il tag `gecko-vX.Y.Z`) |
 | `branding/` | Icone di Velo per Linux, Windows e macOS |
 | `build/` | `prepare.sh` (marchio, file, patch, preferenze), `apply-branding.sh`, `velo-prefs.js` (impostazioni predefinite di Velo), `mozconfig` |
 | `e2e/` | Test end-to-end sull'eseguibile, tramite Marionette (l'automazione di Firefox) |
@@ -25,6 +26,16 @@ Regola: il comportamento di Velo sta in `src/`; le patch si limitano a collegarl
 Workflow **«Gecko build»** (a mano dalla scheda Actions; dura ore): compila per Linux x64, Windows x64 e
 macOS arm64, poi su ciascun sistema esegue i test end-to-end e la prova del DRM sull'eseguibile prodotto.
 I pacchetti sono negli artefatti `velo-<sistema>`: archivio per Linux, zip per Windows, dmg per macOS.
+
+## Aggiornamenti
+
+Velo non si aggiorna da solo: una volta al giorno chiede a GitHub l'elenco delle release e, se trova un
+tag `gecko-vX.Y.Z` più recente della propria `velo.version`, mostra una barra in cima alla pagina con
+«Scarica» (il pacchetto del proprio sistema) e «Più tardi». Si spegne con `velo.update.enabled = false`.
+
+Per pubblicare: alza `gecko/VERSION`, poi lancia «Gecko build» con **release** attivo e tutti e tre i
+sistemi. Se tutti i test passano, il workflow crea la pre-release `gecko-vX.Y.Z` con i pacchetti. È una
+pre-release non marcata «latest», così il Velo su Electron, che legge solo le release normali, la ignora.
 
 In locale (Linux, servono parecchie ore e circa 40 GB):
 

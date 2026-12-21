@@ -118,6 +118,45 @@ class VeloShellTest(unittest.TestCase):
         self.assertTrue(all(labels))
         self.hide()
 
+    def test_update_notice_offers_a_newer_release(self):
+        # A fake list of releases, as GitHub's API gives it: only gecko-v tags newer than this build count.
+        releases = [
+            {"tag_name": "v9.9.9", "draft": False, "html_url": "https://example.org/electron", "assets": []},
+            {"tag_name": "gecko-v50.0.0", "draft": True, "html_url": "https://example.org/draft", "assets": []},
+            {"tag_name": "gecko-v40.1.0", "draft": False, "html_url": "https://example.org/page", "assets": []},
+            {"tag_name": "gecko-v40.0.2", "draft": False, "html_url": "https://example.org/older", "assets": []},
+        ]
+        offered = self.m.execute_async_script(
+            """
+            const [releases, resolve] = arguments;
+            Services.prefs.setStringPref('velo.version', '40.0.10');
+            Services.prefs.setStringPref('velo.update.url', 'data:application/json,' + encodeURIComponent(JSON.stringify(releases)));
+            VeloUpdate.check(true).then(resolve, e => resolve('error: ' + e));
+            """,
+            script_args=[releases],
+        )
+        self.assertEqual(offered, "40.1.0")
+        label = self.chrome("return gNotificationBox.getNotificationWithValue('velo-update')?.messageText.textContent")
+        self.assertIn("40.1.0", str(label))
+        # Out of the hidden dock: on screen above the page.
+        self.assertTrue(self.chrome("""
+          const n = gNotificationBox.getNotificationWithValue('velo-update');
+          const r = n.getBoundingClientRect();
+          return !gNavToolbox.contains(n) && n.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+            && r.height > 10 && r.top >= 0 && r.bottom < innerHeight / 2;
+        """))
+        self.chrome("gNotificationBox.getNotificationWithValue('velo-update').close()")
+        # Nothing newer: no bar.
+        offered = self.m.execute_async_script(
+            """
+            const [resolve] = arguments;
+            Services.prefs.setStringPref('velo.version', '40.1.0');
+            VeloUpdate.check(true).then(resolve, e => resolve('error: ' + e));
+            """
+        )
+        self.assertIsNone(offered)
+        self.assertFalse(self.chrome("return !!gNotificationBox.getNotificationWithValue('velo-update')"))
+
     def test_widevine_is_asked_for_as_velo(self):
         if not BRANDED:
             self.skipTest("the prototype uses distribution.ini instead")
@@ -127,6 +166,7 @@ class VeloShellTest(unittest.TestCase):
         if not BRANDED:
             self.skipTest("official Firefox")
         self.assertEqual(self.chrome("return Services.appinfo.name"), "Velo")
+        self.assertRegex(self.chrome("return Services.prefs.getDefaultBranch('').getStringPref('velo.version')"), r"^\d+\.\d+\.\d+$")
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('browser.aboutwelcome.enabled')"))
         self.assertFalse(self.chrome("return Services.prefs.getBoolPref('datareporting.healthreport.uploadEnabled')"))
 

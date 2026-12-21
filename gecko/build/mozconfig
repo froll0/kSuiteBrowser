@@ -19,3 +19,10 @@ mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-velo
 if [ -n "$SCCACHE_GHA_ENABLED" ]; then
   ac_add_options --with-ccache="${VELO_SCCACHE:-${SCCACHE_PATH:-sccache}}"
 fi
+# Cross builds (macOS from Linux in CI): the target and the macOS SDK.
+if [ -n "$VELO_TARGET" ]; then
+  ac_add_options --target="$VELO_TARGET"
+fi
+if [ -n "$VELO_MACOS_SDK" ]; then
+  ac_add_options --with-macos-sdk="$VELO_MACOS_SDK"
+fi

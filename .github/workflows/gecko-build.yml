@@ -1,6 +1,8 @@
 # Builds Velo from the Firefox ESR source (gecko/build/prepare.sh: branding, Velo's shell, patches, prefs)
 # for Linux, Windows and macOS, then tests each build on its system: the end-to-end checks of the shell
 # (gecko/e2e) and Widevine playback (gecko/drm-check). Run by hand from the Actions tab: it takes hours.
+# macOS is cross-compiled on Linux, as Mozilla does (the 3-core macOS runners need more than the 6-hour limit),
+# with the macOS SDK taken from a macOS runner's Xcode; its tests run on a Mac.
 # The compiler cache (sccache in the Actions cache) makes later runs faster.
 name: Gecko build
 
@@ -18,13 +20,32 @@ permissions:
   contents: read
 
 jobs:
+  macos-sdk:
+    name: macOS SDK from Xcode
+    if: contains(inputs.systems, 'macos')
+    runs-on: macos-latest
+    steps:
+      - name: Pack the SDK
+        run: |
+          real=$(cd "$(xcrun --sdk macosx --show-sdk-path)" && pwd -P)
+          echo "SDK: $real"
+          tar -czf MacOSX.sdk.tar.gz -C "$(dirname "$real")" "$(basename "$real")"
+          ls -la MacOSX.sdk.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-sdk
+          path: MacOSX.sdk.tar.gz
+          retention-days: 1
+
   build:
     name: Build (${{ matrix.name }})
+    needs: macos-sdk
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         name: ${{ fromJSON(inputs.systems) }}
-    runs-on: ${{ startsWith(matrix.name, 'linux') && 'ubuntu-latest' || startsWith(matrix.name, 'windows') && 'windows-latest' || 'macos-latest' }}
+    runs-on: ${{ startsWith(matrix.name, 'windows') && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 355
     defaults:
       run:
@@ -38,7 +59,7 @@ jobs:
         with:
           path: velo
       - uses: mozilla-actions/sccache-action@v0.0.9
-      # Firefox's build tools need packages without wheels for the newest Python (3.15 on macOS runners).
+      # Firefox's build tools need packages without wheels for the newest Python.
       - uses: actions/setup-python@v7
         if: runner.os != 'Windows'
         with:
@@ -56,10 +77,21 @@ jobs:
           tar xJf src.tar.xz
           rm src.tar.xz
           mv firefox-*/ src
+      - uses: actions/download-artifact@v7
+        if: startsWith(matrix.name, 'macos')
+        with:
+          name: macos-sdk
+      - name: macOS SDK and target (cross build)
+        if: startsWith(matrix.name, 'macos')
+        run: |
+          mkdir sdk && tar xzf MacOSX.sdk.tar.gz -C sdk && rm MacOSX.sdk.tar.gz
+          echo "VELO_MACOS_SDK=$(ls -d "$PWD"/sdk/*.sdk)" >> "$GITHUB_ENV"
+          echo "VELO_TARGET=aarch64-apple-darwin" >> "$GITHUB_ENV"
+          rustup target add aarch64-apple-darwin
       - name: Velo source (branding, shell, patches, prefs)
         working-directory: src
         run: ../velo/gecko/build/prepare.sh ../velo
-      - name: Build (Linux, macOS)
+      - name: Build (Linux, and macOS from Linux)
         if: runner.os != 'Windows'
         env:
           VELO_JOBS: "3"
@@ -91,10 +123,10 @@ jobs:
         run: |
           mkdir out
           ls -la src/obj-velo/dist/
-          case "$RUNNER_OS" in
-            Linux) cp src/obj-velo/dist/velo-*.tar.xz "out/velo-${{ matrix.name }}.tar.xz" ;;
-            Windows) cp src/obj-velo/dist/velo-*.zip "out/velo-${{ matrix.name }}.zip" ;;
-            macOS) cp src/obj-velo/dist/velo-*.dmg "out/velo-${{ matrix.name }}.dmg" ;;
+          case "${{ matrix.name }}" in
+            linux-*) cp src/obj-velo/dist/velo-*.tar.xz "out/velo-${{ matrix.name }}.tar.xz" ;;
+            windows-*) cp src/obj-velo/dist/velo-*.zip "out/velo-${{ matrix.name }}.zip" ;;
+            macos-*) cp src/obj-velo/dist/velo-*.dmg "out/velo-${{ matrix.name }}.dmg" ;;
           esac
       - uses: actions/upload-artifact@v7
         with:

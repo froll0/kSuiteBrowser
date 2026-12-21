@@ -10,6 +10,8 @@ Le note di ogni versione. La sezione di una versione diventa il testo della sua 
   indirizzi e token Infomaniak (protetti dal portachiavi del sistema) li prepari qui. Restano in un file
   leggibile solo dal tuo utente, che Velo su Gecko cancella dopo averli importati; se non lo installi entro una
   settimana, lo cancella Velo.
+- Quando Velo su Gecko sarà disponibile per tutti, Velo lo annuncia con una barra e smette di cercare aggiornamenti
+  propri (le anteprime non vengono annunciate).
 
 ### Correzioni
 - Cancellando la cronologia (o la cache) si cancellano anche le icone dei siti salvate: erano un elenco dei siti

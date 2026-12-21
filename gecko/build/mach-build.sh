@@ -35,4 +35,12 @@ if [ -n "${VELO_JOBS:-}" ]; then
 else
   ./mach build
 fi
+# Windows, with a certificate (VELO_WIN_PFX): the files are signed before packaging, so the zip and the
+# installer carry them signed; then the installer itself.
+case "$(uname -s)" in
+  MINGW*|MSYS*) "$(dirname "$0")/windows-sign.sh" obj-velo/dist/bin ;;
+esac
 ./mach package
+case "$(uname -s)" in
+  MINGW*|MSYS*) "$(dirname "$0")/windows-sign.sh" obj-velo/dist/velo-*.installer.exe ;;
+esac

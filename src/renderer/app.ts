@@ -1026,7 +1026,22 @@ ks.events.onPermissionPrompt((prompt) => {
 
 let announcedUpdate: string | null = null;
 
+let announcedGecko: string | null = null;
+
 ks.events.onUpdate((status) => {
+  // Velo on Gecko is out: how to move (Settings › Move to Velo on Gecko), once per version.
+  if (status.gecko && announcedGecko !== status.gecko.version) {
+    announcedGecko = status.gecko.version;
+    infobar.replaceChildren(
+      barIcon('download'),
+      h('span', { class: 'msg' }, tr('È arrivato Velo {0}, basato sul motore di Firefox: questa versione non riceverà più aggiornamenti.', status.gecko.version)),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'primary', onclick: () => { hideInfobar(); void ks.openSettingsPage('gecko'); } }, tr('Come passare')),
+      h('button', { onclick: hideInfobar }, tr('Più tardi')),
+    );
+    infobar.hidden = false;
+    return;
+  }
   const ready = status.state === 'downloaded';
   const notifyOnly = status.mode === 'notify' && status.state === 'available';
   if ((!ready && !notifyOnly) || !status.version || announcedUpdate === `${status.state}:${status.version}`) return;

@@ -59,6 +59,8 @@ export interface UpdateStatus {
   message?: string;
   releaseUrl?: string;
   checkedAt?: number;
+  /** A stable Velo on Gecko is out (see shared/release.ts › stableGeckoRelease): where to get it. */
+  gecko?: { version: string; url: string };
 }
 
 export interface AiMessage {

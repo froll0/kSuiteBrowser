@@ -4,8 +4,15 @@
 # macOS is cross-compiled on Linux, as Mozilla does (the 3-core macOS runners need more than the 6-hour limit),
 # with the macOS SDK taken from a macOS runner's Xcode; its tests run on a Mac.
 # The compiler cache (sccache in the Actions cache) makes later runs faster.
-# With "release", a run whose tests all pass publishes the packages as the pre-release gecko-vX.Y.Z
-# (X.Y.Z from gecko/VERSION): the Electron Velo's updater skips pre-releases, Velo's update notice reads them.
+# With "release", a run whose tests all pass publishes the packages as gecko-vX.Y.Z (X.Y.Z from gecko/VERSION):
+# a pre-release on the preview channel, the latest release on the stable one. Velo's update notice reads both
+# (gecko-v tags); the Electron Velo leaves gecko-v releases to its notice of Velo on Gecko.
+# Signing turns on by itself with the certificates in the repository secrets, the same as the Electron Velo's:
+# Windows WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD (a .pfx, base64), or else CSC_LINK + CSC_KEY_PASSWORD; macOS
+# MAC_CSC_LINK + MAC_CSC_KEY_PASSWORD (a Developer ID .p12, base64), or else CSC_LINK + CSC_KEY_PASSWORD, and
+# for notarization APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID. Without them: Windows unsigned, macOS
+# signed ad hoc (gecko/build/macos-sign.sh). "test_signing" signs Windows with a throwaway certificate, to try
+# the signing path; such a run never publishes.
 name: Gecko build
 
 on:
@@ -19,6 +26,15 @@ on:
         default: '["linux-x64", "windows-x64", "macos-arm64"]'
       release:
         description: Publish gecko-v<gecko/VERSION> once every test passes (Velo's update notice offers it)
+        type: boolean
+        default: false
+      channel:
+        description: "preview: a pre-release; stable: the latest release, for everyone"
+        type: choice
+        options: [preview, stable]
+        default: preview
+      test_signing:
+        description: Sign Windows with a throwaway certificate to try the signing path (never published)
         type: boolean
         default: false
 
@@ -120,6 +136,31 @@ jobs:
           ./mb.exe //S
           for i in $(seq 1 120); do [ -f /c/mozilla-build/start-shell.bat ] && break; sleep 5; done
           ls /c/mozilla-build
+      # The certificate as a file for windows-sign.sh (called by mach-build.sh): the repository's, or a
+      # throwaway one with test_signing.
+      - name: Signing certificate (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.WIN_CSC_LINK || secrets.CSC_LINK }}
+          PFX_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD }}
+          TEST_SIGNING: ${{ inputs.test_signing }}
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP "velo.pfx"
+          if ($env:PFX) {
+            [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX))
+            $password = $env:PFX_PASSWORD
+          } elseif ($env:TEST_SIGNING -eq "true") {
+            $password = [Guid]::NewGuid().ToString()
+            $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Velo test signing" -CertStoreLocation Cert:\CurrentUser\My
+            Export-PfxCertificate -Cert $cert -FilePath $path -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+          } else {
+            Write-Host "No Windows certificate: unsigned"
+            exit 0
+          }
+          Write-Host "::add-mask::$password"
+          "VELO_WIN_PFX=$path" >> $env:GITHUB_ENV
+          "VELO_WIN_PFX_PASSWORD=$password" >> $env:GITHUB_ENV
       - name: Build (Windows)
         if: runner.os == 'Windows'
         run: |
@@ -146,9 +187,58 @@ jobs:
           name: velo-${{ matrix.name }}
           path: out/*
 
+  # macOS: signed on a Mac (codesign), with the hardened runtime and the entitlements Firefox uses, then put
+  # back in a disk image; with an Apple account also notarized. The tests run on the signed app.
+  sign-macos:
+    name: Sign (macOS)
+    needs: build
+    if: ${{ !cancelled() && contains(inputs.systems, 'macos') }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: velo-macos-arm64
+          path: pkg
+      - name: Certificate
+        env:
+          P12: ${{ secrets.MAC_CSC_LINK || secrets.CSC_LINK }}
+          P12_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then echo "No certificate: ad-hoc signature"; exit 0; fi
+          KC="$RUNNER_TEMP/velo.keychain-db"; KP=$(uuidgen)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/velo.p12"
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          security import "$RUNNER_TEMP/velo.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/velo.p12"
+          ID=$(security find-identity -v -p codesigning "$KC" | grep -o '"Developer ID Application[^"]*"' | head -1 | tr -d '"')
+          if [ -z "$ID" ]; then echo "The certificate is not a Developer ID Application one"; exit 1; fi
+          echo "VELO_SIGN_IDENTITY=$ID" >> "$GITHUB_ENV"
+      - name: Sign, disk image, notarization
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          hdiutil attach -nobrowse -mountpoint /Volumes/velo pkg/velo-macos-arm64.dmg
+          cp -R /Volumes/velo/*.app ./Velo.app
+          hdiutil detach /Volumes/velo
+          mkdir out
+          gecko/build/macos-sign.sh Velo.app out/velo-macos-arm64.dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: velo-macos-arm64
+          path: out/*
+          overwrite: true
+
   test:
     name: Test (${{ matrix.name }})
-    needs: build
+    needs: [build, sign-macos]
     if: always()
     strategy:
       fail-fast: false
@@ -221,7 +311,7 @@ jobs:
   release:
     name: Release
     needs: test
-    if: inputs.release && needs.test.result == 'success'
+    if: inputs.release && !inputs.test_signing && needs.test.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -236,6 +326,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SYSTEMS: ${{ inputs.systems }}
+          CHANNEL: ${{ inputs.channel }}
+          SIGNED_WIN: ${{ (secrets.WIN_CSC_LINK || secrets.CSC_LINK) && 'firmato' || 'non ancora firmato' }}
+          SIGNED_MAC: ${{ (secrets.MAC_CSC_LINK || secrets.CSC_LINK) && (secrets.APPLE_ID && 'firmato e notarizzato' || 'firmato, non notarizzato') || 'non ancora firmato' }}
         run: |
           V=$(tr -d '[:space:]' < gecko/VERSION)
           TAG="gecko-v$V"
@@ -244,6 +337,9 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists: raise gecko/VERSION"; exit 1
           fi
-          printf 'Velo %s su Gecko (Firefox ESR %s), anteprima.\n\nPacchetti: Linux x64 (.tar.xz), Windows x64 (installer -setup.exe, oppure .zip), macOS Apple Silicon (.dmg). Non ancora firmati.\n' "$V" "${{ inputs.firefox }}" > notes.md
+          if [ "$CHANNEL" = stable ]; then KIND=""; FLAGS=(--latest); else KIND=", anteprima"; FLAGS=(--prerelease --latest=false); fi
+          printf 'Velo %s su Gecko (Firefox ESR %s)%s.\n\nPacchetti: Linux x64 (.tar.xz); Windows x64 (installer -setup.exe, oppure .zip), %s; macOS Apple Silicon (.dmg), %s.\n\nDal Velo su Electron: Impostazioni › Passa a Velo su Gecko, poi installa questa versione; al primo avvio porta con sé preferiti, cronologia, impostazioni, password e account.\n' \
+            "$V" "${{ inputs.firefox }}" "$KIND" "$SIGNED_WIN" "$SIGNED_MAC" > notes.md
+          cat notes.md
           gh release create "$TAG" pkg/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Velo $V (Gecko, anteprima)" --notes-file notes.md --prerelease --latest=false
+            --title "Velo $V$([ "$CHANNEL" = stable ] || echo ' (Gecko, anteprima)')" --notes-file notes.md "${FLAGS[@]}"

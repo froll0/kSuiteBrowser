@@ -1456,4 +1456,6 @@ export const en: Record<string, string> = {
   "passaggio gecko firefox password carte token migrazione": "move gecko firefox passwords cards token migration",
   "Password, carte, indirizzi e account Infomaniak": "Passwords, cards, addresses and Infomaniak account",
   "Sono protetti dal portachiavi del sistema: Velo su Gecko non può leggerli da solo. Preparali qui prima di installarlo. Restano in un file nella cartella del profilo, leggibile solo dal tuo utente, finché Velo su Gecko non li importa.": "They are protected by the system keychain: Velo on Gecko can’t read them by itself. Prepare them here before installing it. They stay in a file in the profile folder, readable only by your user, until Velo on Gecko imports them.",
+  "È arrivato Velo {0}, basato sul motore di Firefox: questa versione non riceverà più aggiornamenti.": "Velo {0} is here, built on Firefox’s engine: this version will get no more updates.",
+  "Come passare": "How to move",
 };

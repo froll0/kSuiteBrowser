@@ -1,6 +1,6 @@
-import { app, shell } from 'electron';
+import { app, net, shell } from 'electron';
 import type { AppUpdater, ProgressInfo, UpdateInfo } from 'electron-updater';
-import { REPOSITORY, releaseUrl, updateMode } from '../shared/release';
+import { REPOSITORY, releaseUrl, stableGeckoRelease, updateMode, type GithubRelease } from '../shared/release';
 import type { UpdateStatus } from '../shared/types';
 import type { SettingsStore } from './settings';
 import { tr } from '../shared/i18n';
@@ -64,6 +64,12 @@ export class UpdateService {
 
   async check(): Promise<UpdateStatus> {
     if (!this.updater || this.status.state === 'downloading' || this.status.state === 'downloaded') return this.status;
+    // Velo on Gecko is out for everyone: announced, and no more updates of this Velo to look for.
+    const gecko = await this.stableGecko();
+    if (gecko) {
+      this.set({ state: 'not-available', gecko, checkedAt: Date.now() });
+      return this.status;
+    }
     try {
       await this.updater.checkForUpdates();
       this.set({ checkedAt: Date.now() });
@@ -81,6 +87,17 @@ export class UpdateService {
       await this.updater.downloadUpdate();
     } catch (err) {
       this.set({ state: 'error', message: friendlyError(err as Error) });
+    }
+  }
+
+  /** The stable Velo on Gecko among the project's releases (not with a mirror; nothing when offline). */
+  private async stableGecko(): Promise<UpdateStatus['gecko'] | null> {
+    if (process.env.VELO_UPDATE_URL) return null;
+    try {
+      const res = await net.fetch(`https://api.github.com/repos/${REPOSITORY.owner}/${REPOSITORY.repo}/releases?per_page=30`, { headers: { Accept: 'application/vnd.github+json' } });
+      return res.ok ? stableGeckoRelease((await res.json()) as GithubRelease[]) : null;
+    } catch {
+      return null;
     }
   }
 

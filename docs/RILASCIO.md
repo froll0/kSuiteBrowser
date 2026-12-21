@@ -46,3 +46,25 @@ correttiva. A mano: `node scripts/update-electron.mjs [versione]`.
 Aggiungere ai secrets del repository `CSC_LINK` e `CSC_KEY_PASSWORD` (certificato Windows `.pfx` o macOS `.p12` in
 base64) e, per la notarizzazione Apple, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. Le build successive
 sono firmate senza altre modifiche.
+
+Con entrambi i sistemi servono due certificati diversi: il Developer ID Application di Apple (`.p12`) in `CSC_LINK`
+e `CSC_KEY_PASSWORD`, quello di Windows (`.pfx`) in `WIN_CSC_LINK` e `WIN_CSC_KEY_PASSWORD`. Velo su Electron e Velo
+su Gecko usano gli stessi secrets (per Gecko si possono anche dare a parte `MAC_CSC_LINK` e `MAC_CSC_KEY_PASSWORD`).
+Per trasformare un file in base64: `base64 -i certificato.p12 | pbcopy` (macOS) o
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("certificato.pfx"))` (PowerShell).
+
+## Velo su Gecko
+
+Workflow «Gecko build» dalla scheda Actions, con tutti e tre i sistemi e **release** attivo. Pubblica solo se passano
+tutti i test (interfaccia, pannello, migrazione, Widevine) sulle build già firmate.
+
+- **channel `preview`**: pre-release `gecko-vX.Y.Z` (versione in `gecko/VERSION`), proposta solo a chi usa già
+  Velo su Gecko.
+- **channel `stable`**: la versione per tutti, segnata come ultima release. Il Velo su Electron (dalla 0.8.4) la
+  riconosce, la annuncia con una barra che porta a Impostazioni › Passa a Velo su Gecko e smette di cercare
+  aggiornamenti propri. Da usare solo con le build firmate e dopo le prove a mano qui sopra, sui tre sistemi.
+
+Firma: Windows con `signtool` prima del pacchetto (zip e installer contengono file firmati, poi l'installer stesso);
+macOS su un Mac con il runtime protetto e le autorizzazioni di Firefox (`gecko/build/macos-sign.sh`), immagine disco
+firmata e notarizzata. Senza certificati Windows resta non firmato e macOS è firmato «ad hoc». **test_signing** prova
+la firma di Windows con un certificato usa e getta: quella build non viene mai pubblicata.

@@ -109,7 +109,7 @@ jobs:
           tar xJf src.tar.xz
           rm src.tar.xz
           mv firefox-*/ src
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: startsWith(matrix.name, 'macos')
         with:
           name: macos-sdk
@@ -212,7 +212,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: velo-macos-arm64
           path: pkg
@@ -266,7 +266,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: velo-${{ matrix.name }}
           path: pkg
@@ -337,7 +337,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: velo-*
           path: pkg

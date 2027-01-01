@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: velo
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
       # Firefox's build tools need packages without wheels for the newest Python.
       - uses: actions/setup-python@v7
         if: runner.os != 'Windows'

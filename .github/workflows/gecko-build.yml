@@ -137,7 +137,7 @@ jobs:
           VELO_JOBS: "3"
         run: velo/gecko/build/mach-build.sh src
       # 16 GB are not enough for Firefox's biggest files and its main Rust library: a 32 GB page file.
-      - uses: al-cheb/configure-pagefile-action@v1.4
+      - uses: al-cheb/configure-pagefile-action@v1.5
         if: runner.os == 'Windows'
         with:
           minimum-size: 32GB
